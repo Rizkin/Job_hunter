@@ -1,0 +1,35 @@
+# CONSTRAINTS: what the tailor may never change, and which jobs to skip.
+# Copy to profile/constraints.yaml and fill in.
+
+protected:                # copied verbatim from master_profile.yaml
+  - contact
+  - work_history.company
+  - work_history.title
+  - work_history.start
+  - work_history.end
+  - education
+
+experience:
+  total_years: TODO
+  skip_if_required_years_below: TODO   # e.g. skip roles that are too junior
+  skip_if_required_years_above: TODO   # e.g. skip roles far too senior
+
+locations:
+  india_any_city: true
+  remote_india_eligible: true
+  abroad_requires_visa: true           # you have no visa: skip jobs that need one
+
+target_titles:            # soft preference; scoring still decides
+  - Data Engineer
+  - Analytics Engineer
+  - BI Engineer
+  - Looker Developer
+
+dealbreakers:             # any match skips the job regardless of score
+  - TODO
+blocked_companies: []     # never apply (e.g. a current or past employer)
+
+fit_threshold: 0.80
+
+salary:
+  skip_if_stated_max_below_lpa: null   # e.g. 25

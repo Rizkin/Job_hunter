@@ -1,0 +1,19 @@
+# ANSWERS: reused on application forms. Copy to profile/answers.yaml.
+notice_period_days: TODO
+current_ctc_lpa: TODO
+expected_ctc_lpa: TODO
+total_experience_years: TODO
+work_authorization:
+  india: "Indian citizen; no sponsorship needed"
+  abroad: "Not authorized to work outside India"
+willing_to_relocate_within_india: TODO
+preferred_work_modes: [remote, hybrid, onsite]
+earliest_start: TODO
+links: { linkedin: TODO, github: TODO, portfolio: null }
+demographics:             # optional form fields
+  gender: prefer_not_to_say
+  disability: prefer_not_to_say
+how_did_you_hear: "Company careers page"
+standard_answers:         # null = let the bot draft from the JD (flagged for review)
+  why_this_role: null
+  why_leaving_current_role: TODO

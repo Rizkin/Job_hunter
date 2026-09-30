@@ -1,0 +1,96 @@
+# MASTER PROFILE = your fact bank. Copy to profile/master_profile.yaml and fill in.
+# The tailor can reword, reorder, emphasize or drop anything here, but can never
+# add a skill, tool, project, employer, title, date or number that isn't here.
+# So put EVERYTHING true in this file: more than fits on one resume.
+#
+# Pre-filled with what I already knew; every TODO is yours to complete or fix.
+
+contact:
+  name: TODO
+  email: TODO
+  phone: TODO
+  location: "Thrissur, Kerala, India"
+  linkedin: TODO
+  github: TODO
+
+summary_facts:            # short true statements the tailor may combine
+  - id: s_years
+    text: "TODO: e.g. N years in data engineering and analytics engineering"
+  - id: s_bi
+    text: "TODO: e.g. built governed self-serve BI on Looker and BigQuery"
+
+work_history:             # order doesn't matter; the renderer sorts by date
+  - id: w_ocrolus
+    company: Ocrolus
+    title: TODO           # protected: copied verbatim
+    start: TODO           # YYYY-MM, protected
+    end: TODO             # YYYY-MM or present, protected
+    location: TODO
+    bullets:
+      - id: w_ocrolus_b1
+        text: "TODO: what you did + outcome, with a real number if you have one"
+        skills: [python]
+  - id: w_upguard
+    company: UpGuard
+    title: TODO
+    start: TODO
+    end: TODO
+    location: TODO
+    bullets:
+      - id: w_upguard_b1
+        text: "TODO: e.g. Looker/LookML modeling on BigQuery: PDTs, datagroups, access filters and user attributes"
+        skills: [looker, lookml, bigquery]
+      - id: w_upguard_b2
+        text: "TODO: e.g. SSO embedded Looker analytics for customers"
+        skills: [looker, sso-embedding]
+  - id: w_draup
+    company: Draup
+    title: TODO
+    start: TODO
+    end: TODO
+    location: TODO
+    bullets:
+      - id: w_draup_b1
+        text: "TODO: e.g. Looker and BigQuery work"
+        skills: [looker, bigquery]
+  - id: w_ola
+    company: ANI Technologies (Ola)
+    title: TODO
+    start: TODO
+    end: TODO
+    location: TODO
+    bullets:
+      - id: w_ola_b1
+        text: TODO
+        skills: []
+
+projects:                 # work AND personal projects; the tailor picks per JD
+  - id: p_digest
+    name: "Market digest pipeline (personal)"
+    period: "2026"
+    bullets:
+      - id: p_digest_b1
+        text: "TODO: e.g. pipeline summarizing YouTube transcripts and X feeds into a daily digest and an analyst morning brief, running a small local LLM via Ollama"
+        skills: [python, ollama, llm-pipelines]
+  # Add more real projects (e.g. the leverage backtester once built).
+
+skills:                   # level: expert | working | familiar
+  # expert/working: may appear in bullets and the skills section (need evidence)
+  # familiar: skills section only, never inside a bullet (evidence optional)
+  - { key: looker,      name: "Looker / LookML", level: expert,  evidence: [w_upguard_b1, w_draup_b1] }
+  - { key: lookml,      name: "LookML",          level: expert,  evidence: [w_upguard_b1] }
+  - { key: bigquery,    name: "BigQuery",        level: expert,  evidence: [w_upguard_b1, w_draup_b1] }
+  - { key: python,      name: "Python",          level: working, evidence: [w_ocrolus_b1, p_digest_b1] }
+  - { key: sso-embedding, name: "Looker SSO embedding", level: working, evidence: [w_upguard_b2] }
+  - { key: ollama,      name: "Ollama / local LLMs", level: working, evidence: [p_digest_b1] }
+  - { key: llm-pipelines, name: "LLM pipelines", level: working, evidence: [p_digest_b1] }
+  # TODO: SQL, dbt, Airflow, Spark, Snowflake, Tableau... only what's true,
+  # at the honest level.
+
+education:                # protected: copied verbatim
+  - institution: "National Institute of Technology, Tiruchirappalli"
+    degree: TODO
+    start: 2009
+    end: 2013
+
+certifications: []        # { name, issuer, year }

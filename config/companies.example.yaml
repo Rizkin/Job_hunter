@@ -1,0 +1,4 @@
+# Company watchlist for career-page discovery. Easiest: `jh companies add <careers-url>`
+# and the tool fills this in. Supported first: greenhouse, lever, ashby.
+companies:
+  - { name: "Example Co", ats: greenhouse, board: "exampleco", careers_url: "https://example.com/careers" }

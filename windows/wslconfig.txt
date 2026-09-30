@@ -1,0 +1,10 @@
+# Copy this file to C:\Users\<your-user>\.wslconfig (no .txt extension),
+# then run `wsl --shutdown` in PowerShell once.
+# Tuned for: Ryzen 7 7435HS (16 threads), 16 GB RAM.
+[wsl2]
+memory=7GB
+processors=8
+swap=4GB
+
+[experimental]
+autoMemoryReclaim=gradual

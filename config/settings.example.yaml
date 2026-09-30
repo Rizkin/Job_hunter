@@ -1,0 +1,25 @@
+# SETTINGS: copy to config/settings.yaml. Model ids are placeholders.
+budgets_usd:              # hard stops per provider for the running app
+  openrouter: 5.00
+  anthropic: 5.00
+  openai: 5.00
+
+models:                   # tailor and critic on DIFFERENT providers on purpose
+  screen:  { provider: openrouter, model: REPLACE }   # cheap, high volume
+  tailor:  { provider: anthropic,  model: REPLACE }
+  critic:  { provider: openai,     model: REPLACE }
+  answers: { provider: openrouter, model: REPLACE }
+
+tailor:
+  max_skills: 14          # skills section cap per resume (anti-stuffing)
+  max_keyword_repeats: 2  # per JD keyword across the whole resume
+
+apply:
+  default_mode: dry_run   # dry_run | supervised | auto (per adapter, earned)
+  promote_after_clean_approvals: 25
+  demote_on_any_error_or_edit: true
+  min_seconds_between_submissions_per_domain: 60
+
+discovery:
+  companies_file: config/companies.yaml
+  mail_import_dir: data/mail-import

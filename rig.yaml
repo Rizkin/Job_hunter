@@ -1,0 +1,54 @@
+# job-hunter — an OpenRig team of three Pi seats that BUILDS the job-hunter
+# app. Each seat can use any Pi provider: openrouter, anthropic or openai
+# (mix freely). The app itself later uses OpenRouter, Claude and OpenAI APIs.
+#
+# Before launching, set the models (full Pi ids, provider first):
+#   pi --list-models openrouter   # or: anthropic, openai
+#   scripts/set-models.sh <owner-model> <resume-model> <reviewer-model>
+# e.g. anthropic/<claude-model> openrouter/<vendor>/<model> openai/<gpt-model>
+version: "0.2"
+name: job-hunter
+summary: >
+  Owner/builder + resume specialist + independent reviewer, building a
+  job discovery, fit scoring, resume tailoring and assisted-apply pipeline.
+culture_file: rig/CULTURE.md
+
+pods:
+  - id: build
+    label: Build
+    members:
+      - id: owner
+        agent_ref: "local:rig/agents/owner"
+        runtime: pi
+        model: REPLACE_OWNER_MODEL
+        profile: default
+        cwd: "."
+      - id: resume
+        agent_ref: "local:rig/agents/resume"
+        runtime: pi
+        model: REPLACE_RESUME_MODEL
+        profile: default
+        cwd: "."
+    edges:
+      - { kind: delegates_to,      from: owner,  to: resume }
+      - { kind: collaborates_with, from: resume, to: owner }
+      - { kind: escalates_to,      from: resume, to: owner }
+
+  - id: qa
+    label: Independent review
+    members:
+      - id: reviewer
+        agent_ref: "local:rig/agents/reviewer"
+        runtime: pi
+        # Different model family from the builders, so reviews catch
+        # different mistakes.
+        model: REPLACE_REVIEWER_MODEL
+        profile: default
+        cwd: "."
+    edges: []
+
+edges:
+  - { kind: delegates_to, from: build.owner,  to: qa.reviewer }
+  - { kind: delegates_to, from: build.resume, to: qa.reviewer }
+  - { kind: can_observe,  from: qa.reviewer,  to: build.owner }
+  - { kind: can_observe,  from: qa.reviewer,  to: build.resume }

@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+data/
+output/
+reports/
+.env
+profile/*.yaml
+!profile/*.example.yaml
+profile/*.docx
+profile/*.pdf
+Resumes/
+config/settings.yaml
+config/companies.yaml
+AGENTS.md
