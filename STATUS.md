@@ -9,12 +9,12 @@ against `rig/agents/reviewer/guidance/role.md`.
    `profile/skill_catalog.yaml` (`uv run jh skills init`), `config/settings.yaml`,
    `.env`, `profile/base_resume.docx`. The templates are pre-filled with what you told me
    (Bangalore, two Ola entries, `p_digest` as a shadow project, notice 0 days, relocation
-   yes, leaving reason, dealbreakers none, years 6-20, CFA Level II 2020, FRM Part I 2021).
+   yes, leaving reason, dealbreakers none, years 4-20, CFA Level II 2020, FRM Part I 2021).
    Fill in yourself: current / expected CTC, salary floor (`salary.skip_if_stated_max_below_lpa`),
    dates, bullets, and `have:` levels in the skill bank.
-2. Your years filter (6-20) skips any JD whose stated years top out at or below 6
-   ("5+ years", "3-6 years"). Many senior Indian JDs say "5+ years"; if you want those,
-   set `experience.skip_if_required_years_below: 5` in `profile/constraints.yaml`.
+2. Years filter is now **4-20**: set `experience.skip_if_required_years_below: 4` in your
+   `profile\constraints.yaml` (the template has it). Passes "4+ years", "5+ years",
+   "3-5 years"; skips "3+ years" and "2-4 years" (ranges that top out at 4).
 3. Run the live eval once real model ids and keys are set:
    `uv run jh eval --live` (about 20 screen calls, well under $0.05) and check
    `evals\REPORT.md`. Offline numbers are optimistic (same author wrote labels and scorer).

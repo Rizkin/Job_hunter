@@ -110,3 +110,16 @@ def test_salary_ok_or_unstated(cons):
 def test_multiple_reasons(cons):
     res = run(cons, company="Old Employer", location="London", description="1+ years, unpaid")
     assert len(res.reasons) >= 3
+
+
+@pytest.mark.parametrize("desc,passes", [
+    ("4+ years of experience", True),
+    ("Minimum 4 years", True),
+    ("3-5 years of experience", True),   # range reaches above the floor
+    ("5+ years of experience", True),
+    ("3+ years of experience", False),
+    ("2-4 years of experience", False),  # tops out at the floor: junior role
+])
+def test_floor_of_four_years(cons, desc, passes):
+    cons.experience.skip_if_required_years_below = 4
+    assert run(cons, description=desc).passed is passes

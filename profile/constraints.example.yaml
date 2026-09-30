@@ -11,7 +11,7 @@ protected:                # copied verbatim from master_profile.yaml
 
 experience:
   total_years: TODO
-  skip_if_required_years_below: 6     # skip roles that are too junior
+  skip_if_required_years_below: 4     # skip roles asking under 4 years (4+ passes)
   skip_if_required_years_above: 20    # skip roles far too senior
 
 locations:
