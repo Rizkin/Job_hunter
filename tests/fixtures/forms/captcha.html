@@ -1,0 +1,13 @@
+<!doctype html><html><body>
+<form><label for="n">Name</label><input id="n" required>
+<div class="g-recaptcha" data-sitekey="x" style="width:300px;height:80px;border:1px solid #ccc">I'm not a robot</div>
+<button type="submit">Submit Application</button></form>
+<script>
+window.__submitted = false;
+document.querySelector("form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  window.__submitted = true;
+  document.body.innerHTML = "<h1>Thank you for applying!</h1><p>Your application has been submitted.</p>";
+});
+</script>
+</body></html>

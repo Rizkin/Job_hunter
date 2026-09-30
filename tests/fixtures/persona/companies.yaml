@@ -1,0 +1,4 @@
+companies:
+  - { name: "Acme Data", ats: greenhouse, board: "acmedata", careers_url: "https://acme.example/careers" }
+  - { name: "Lever Co", ats: lever, board: "leverco" }
+  - { name: "Ashby Co", ats: ashby, board: "ashbyco" }

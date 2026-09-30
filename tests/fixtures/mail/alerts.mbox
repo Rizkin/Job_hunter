@@ -1,0 +1,69 @@
+From MAILER-DAEMON Wed Sep 30 16:26:20 2026
+From: LinkedIn Job Alerts <jobalerts-noreply@linkedin.com>
+To: asha.testperson@example.com
+Subject: Analytics Engineer: 2 new jobs
+Message-ID: <li-1@example.test>
+Date: Fri, 25 Sep 2026 08:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="===============1853639324904350001=="
+
+--===============1853639324904350001==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+HTML only
+
+--===============1853639324904350001==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+
+<html><body><table>
+<tr><td><a href=3D"https://www.linkedin.com/comm/jobs/view/3901234567/?tracki=
+ngId=3Dabc&refId=3Dxyz"><img alt=3D"logo"></a></td>
+<td><a href=3D"https://www.linkedin.com/comm/jobs/view/3901234567/?trackingId=
+=3Dabc&refId=3Dxyz">Senior Analytics Engineer</a>
+<p>Acme Data =C2=B7 Bengaluru, Karnataka, India</p><p>Actively recruiting</p>=
+</td></tr>
+<tr><td><a href=3D"https://www.linkedin.com/comm/jobs/view/3907654321/?tracki=
+ngId=3Dq">Looker Developer</a>
+<p>Globex =C2=B7 Remote</p></td></tr>
+<tr><td><a href=3D"https://www.linkedin.com/comm/jobs/search?keywords=3Dx">Se=
+e all jobs</a></td></tr>
+</table></body></html>
+
+--===============1853639324904350001==--
+
+From MAILER-DAEMON Wed Sep 30 16:26:20 2026
+From: Naukri <jobs@naukri.com>
+To: asha.testperson@example.com
+Subject: Jobs matching your profile
+Message-ID: <naukri-1@example.test>
+Date: Fri, 25 Sep 2026 08:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="===============8532354757094030561=="
+
+--===============8532354757094030561==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+HTML only
+
+--===============8532354757094030561==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+
+<html><body>
+<a href=3D"https://www.naukri.com/job-listings-data-engineer-initech-bengalur=
+u-6-to-10-years-250926500123?src=3DjobsearchDesk">Data Engineer</a>
+<div>Initech</div><div>Bengaluru</div><div>6-10 Yrs</div>
+<a href=3D"https://www.naukri.com/job-listings-bi-analyst-hooli-pune-3-to-5-y=
+ears-250926500456">BI Analyst</a>
+<div>Hooli</div><div>Pune</div>
+</body></html>
+
+--===============8532354757094030561==--
+

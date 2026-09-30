@@ -1,0 +1,62 @@
+{
+  "cluster": "analytics_engineer-412c1b98",
+  "summary_fact_ids": [
+    "s_years",
+    "s_cert"
+  ],
+  "experience": {
+    "w_northwind": [
+      "w_northwind_b2",
+      "w_northwind_b4"
+    ],
+    "w_contoso": [
+      "w_contoso_b1",
+      "w_contoso_b2"
+    ],
+    "w_contoso_sr": [
+      "w_contoso_sr_b1"
+    ]
+  },
+  "projects": [
+    "p_digest"
+  ],
+  "skills": [
+    [
+      "Cloud & Data Platforms",
+      [
+        "bigquery",
+        "snowflake"
+      ]
+    ],
+    [
+      "BI & Visualization",
+      [
+        "looker",
+        "lookml",
+        "dashboards",
+        "power-bi"
+      ]
+    ],
+    [
+      "Languages",
+      [
+        "sql",
+        "python"
+      ]
+    ],
+    [
+      "Data Engineering",
+      [
+        "dbt",
+        "airflow"
+      ]
+    ]
+  ],
+  "gaps": {
+    "missing": [],
+    "missing_keys": [],
+    "equivalent": {
+      "dagster": "airflow"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+notice_period_days: 0
+current_ctc_lpa: 30
+expected_ctc_lpa: 36
+total_experience_years: 10
+work_authorization:
+  india: "Indian citizen; no sponsorship needed"
+  abroad: "Not authorized to work outside India"
+willing_to_relocate_within_india: true
+preferred_work_modes: [remote, hybrid, onsite]
+earliest_start: "Immediately"
+links: { linkedin: "https://example.com/in/asha-testperson", github: "https://example.com/asha-testperson", portfolio: null }
+demographics: { gender: prefer_not_to_say, disability: prefer_not_to_say }
+how_did_you_hear: "Company careers page"
+standard_answers:
+  why_this_role: null
+  why_leaving_current_role: "Looking for a larger analytics engineering scope."

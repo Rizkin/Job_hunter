@@ -1,0 +1,26 @@
+From: foundit <jobs@foundit.in>
+To: asha.testperson@example.com
+Subject: Recommended jobs
+Message-ID: <foundit-1@example.test>
+Date: Fri, 25 Sep 2026 08:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============5790547769707920203=="
+
+--===============5790547769707920203==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+HTML only
+
+--===============5790547769707920203==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+
+<a href=3D"https://www.foundit.in/job/senior-data-analyst-cyberdyne-chennai-3=
+345678?searchId=3D1">Senior Data Analyst</a>
+<p>Cyberdyne | Chennai</p>
+
+--===============5790547769707920203==--

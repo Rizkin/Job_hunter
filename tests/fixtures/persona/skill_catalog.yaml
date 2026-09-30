@@ -1,0 +1,19 @@
+# FAKE PERSONA catalog: self-attested skills (no bullet proves them).
+catalog:
+  warehouses_lakes:
+    - { key: snowflake, name: "Snowflake", have: familiar, aliases: [] }
+  bi_semantic:
+    - { key: power-bi, name: "Power BI", have: working, aliases: [PowerBI, DAX] }
+    - { key: looker, name: "Looker", have: in_profile, aliases: [Google Looker] }
+    - { key: dashboards, name: "Dashboarding & KPI reporting", have: expert, aliases: [dashboards, dashboarding] }
+  orchestration:
+    - { key: dagster, name: "Dagster", have: null, aliases: [] }
+  transformation_modeling:
+    - { key: data-modeling, name: "Data modeling", have: working, aliases: [data modelling] }
+    - { key: dimensional-modeling, name: "Dimensional modeling (Kimball)", have: working, aliases: [Kimball, star schema] }
+    - { key: etl, name: "ETL / ELT pipelines", have: working, aliases: [ETL, ELT, data pipelines] }
+  engineering_practices:
+    - { key: git, name: "Git", have: working, aliases: [GitHub] }
+    - { key: stakeholder-communication, name: "Stakeholder communication", have: working, aliases: [stakeholder management, data storytelling] }
+  languages:
+    - { key: scala, name: "Scala", have: "no", aliases: [] }

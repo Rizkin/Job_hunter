@@ -1,0 +1,20 @@
+<!doctype html><html><head><title>Analytics Lead - Ashby Co (replica)</title></head><body>
+<div id="root"><h1>Analytics Lead</h1>
+<form class="ashby-application-form">
+  <div class="field"><label for="_systemfield_name">Name</label><input id="_systemfield_name" name="_systemfield_name" required></div>
+  <div class="field"><label for="_systemfield_email">Email</label><input id="_systemfield_email" type="email" required></div>
+  <div class="field"><label for="_systemfield_resume">Resume</label><input id="_systemfield_resume" type="file" required></div>
+  <div class="field"><label for="loc">Current location</label><input id="loc" type="text"></div>
+  <div class="field"><label for="cur">Current CTC</label><input id="cur" type="text" required></div>
+  <div class="field"><label for="why">Why are you leaving your current role?</label><textarea id="why" required></textarea></div>
+  <button type="submit">Submit Application</button>
+</form></div>
+<script>
+window.__submitted = false;
+document.querySelector("form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  window.__submitted = true;
+  document.body.innerHTML = "<h1>Thank you for applying!</h1><p>Your application has been submitted.</p>";
+});
+</script>
+</body></html>

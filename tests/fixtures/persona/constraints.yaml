@@ -1,0 +1,16 @@
+protected: [contact, work_history.company, work_history.title, work_history.start, work_history.end, education]
+experience:
+  total_years: 10
+  skip_if_required_years_below: 3
+  skip_if_required_years_above: 15
+locations:
+  india_any_city: true
+  remote_india_eligible: true
+  abroad_requires_visa: true
+  preferred_cities: [Bangalore]
+target_titles: [Analytics Engineer, BI Engineer, Looker Developer, Data Engineer]
+dealbreakers: ["unpaid", "commission only"]
+blocked_companies: ["Blocked Corp"]
+fit_threshold: 0.60
+salary:
+  skip_if_stated_max_below_lpa: 30
