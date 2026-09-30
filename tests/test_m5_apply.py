@@ -185,10 +185,6 @@ def _setup_job(ctx, form: str, ats: str = "greenhouse") -> dict:
             (url, f"k-{form}-{ats}", "Acme Data", "Senior Analytics Engineer", "Bangalore",
              "jd", ats, ats, url))
         job_id = cur.lastrowid
-        resume = Path(ctx.conn.execute("SELECT 1").fetchone() and "/tmp")  # placeholder
-        del resume
-    pdf = Path(ctx.settings.discovery.mail_import_dir).parent  # unused
-    del pdf
     from jobhunter import paths
 
     rpath = paths.output_dir() / f"{job_id}" / "resume.pdf"

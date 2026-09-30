@@ -122,6 +122,6 @@ def test_eval_offline_report(tmp_path, monkeypatch):
     monkeypatch.setenv("JH_HOME", str(home))
     monkeypatch.setenv("JH_LLM_FAKE", "1")
     m, path = main()
-    assert path.exists() and "Precision" in path.read_text()
+    assert path.exists() and "Precision" in path.read_text(encoding="utf-8")
     assert m["tp"] + m["fp"] + m["fn"] + m["tn"] >= 30
     assert m["precision"] >= 0.8 and m["recall"] >= 0.8

@@ -24,16 +24,16 @@ def board_transport(calls: list[str] | None = None) -> httpx.MockTransport:
         if calls is not None:
             calls.append(url)
         if "boards-api.greenhouse.io/v1/boards/acmedata/jobs/4001" in url:
-            job = json.loads((FIX / "ats/greenhouse_board.json").read_text())["jobs"][0]
+            job = json.loads((FIX / "ats/greenhouse_board.json").read_text(encoding="utf-8"))["jobs"][0]
             return httpx.Response(200, json=job)
         if "boards-api.greenhouse.io/v1/boards/acmedata/jobs" in url:
-            return httpx.Response(200, text=(FIX / "ats/greenhouse_board.json").read_text())
+            return httpx.Response(200, text=(FIX / "ats/greenhouse_board.json").read_text(encoding="utf-8"))
         if "api.lever.co/v0/postings/leverco" in url:
-            return httpx.Response(200, text=(FIX / "ats/lever_board.json").read_text())
+            return httpx.Response(200, text=(FIX / "ats/lever_board.json").read_text(encoding="utf-8"))
         if "api.ashbyhq.com/posting-api/job-board/ashbyco" in url:
-            return httpx.Response(200, text=(FIX / "ats/ashby_board.json").read_text())
+            return httpx.Response(200, text=(FIX / "ats/ashby_board.json").read_text(encoding="utf-8"))
         if url.startswith("https://example.com/careers"):
-            return httpx.Response(200, text=(FIX / "ats/careers_page.html").read_text())
+            return httpx.Response(200, text=(FIX / "ats/careers_page.html").read_text(encoding="utf-8"))
         return httpx.Response(404, text="not found")
 
     return httpx.MockTransport(handler)
@@ -207,7 +207,7 @@ def test_add_company_from_careers_page(persona_home, client):
     assert added and company.ats == "greenhouse" and company.board == "exampleco"
     _, added_again = add_company(client, "https://boards.greenhouse.io/exampleco", None, path)
     assert not added_again
-    data = yaml.safe_load(path.read_text())
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
     assert [c["board"] for c in data["companies"]].count("exampleco") == 1
 
 
