@@ -325,6 +325,12 @@ class ApplySettings(Loose):
     answer_confidence_threshold: float = 0.7
 
 
+class FitSettings(Loose):
+    # jobs whose deterministic keyword score is below this are archived without an LLM call
+    min_keyword_score: float = 0.25
+    max_jd_chars: int = 6000
+
+
 class DiscoverySettings(Loose):
     companies_file: str = "config/companies.yaml"
     mail_import_dir: str = "data/mail-import"
@@ -334,6 +340,7 @@ class Settings(Loose):
     budgets_usd: dict[Provider, float] = Field(default_factory=dict)
     models: dict[str, ModelChoice] = Field(default_factory=dict)
     tailor: TailorSettings = Field(default_factory=TailorSettings)
+    fit: FitSettings = Field(default_factory=FitSettings)
     apply: ApplySettings = Field(default_factory=ApplySettings)
     discovery: DiscoverySettings = Field(default_factory=DiscoverySettings)
     libreoffice_path: str | None = None

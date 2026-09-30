@@ -13,6 +13,16 @@ models:                   # tailor and critic on DIFFERENT providers on purpose
 tailor:
   max_skills: 14          # skills section cap per resume (anti-stuffing)
   max_keyword_repeats: 2  # per JD keyword across the whole resume
+  max_skill_lines: 5      # skills section grouped into at most this many lines
+  max_pages: 2
+  max_bullets_per_role: 5
+  max_projects: 2
+
+libreoffice_path: null    # auto-detected; set to e.g. C:/Program Files/LibreOffice/program/soffice.exe
+
+fit:
+  min_keyword_score: 0.25 # below this deterministic pre-score: archived, no LLM call
+  max_jd_chars: 6000      # JD text sent to the screen model
 
 apply:
   default_mode: dry_run   # dry_run | supervised | auto (per adapter, earned)

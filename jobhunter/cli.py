@@ -276,6 +276,7 @@ from jobhunter import cli_pipeline  # noqa: E402,F401  (registers discovery/fit/
 
 def main() -> None:
     """Entry point: one clear line on errors, full traceback in the log file."""
+    jhlog.setup_logging(command=" ".join(a for a in sys.argv[1:] if not a.startswith("-"))[:80])
     try:
         app(standalone_mode=False)
     except click.exceptions.Exit as exc:

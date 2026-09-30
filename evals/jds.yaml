@@ -1,0 +1,337 @@
+# Synthetic JDs labeled fit / no_fit for the FAKE persona in tests/fixtures/persona
+# (Asha Testperson: ~10 yrs analytics engineering / BI, expert Looker + LookML + BigQuery
+# + SQL, working dbt / Airflow / Python, Bangalore, no foreign visa, floor 30 LPA).
+# Labels are what a careful human recruiter would decide. `why` explains the label.
+jds:
+  - id: ae-01
+    cluster: analytics_engineer
+    label: fit
+    company: Northstar Fintech
+    title: Senior Analytics Engineer
+    location: Bangalore, India
+    why: core stack match (dbt, BigQuery, Looker, Airflow, SQL)
+    description: |
+      Requirements
+      - 6+ years in analytics engineering or BI engineering
+      - Expert SQL; production dbt models on BigQuery
+      - Looker / LookML semantic layer ownership
+      - Airflow orchestration and data quality checks in Python
+      Nice to have
+      - Experience with embedded analytics
+  - id: ae-02
+    cluster: analytics_engineer
+    label: fit
+    company: Quanta Retail
+    title: Analytics Engineer
+    location: Remote - India
+    why: dbt + SQL + BI, remote India
+    description: |
+      You will own our dbt project and the dashboards built on it.
+      What you need: 5-8 years of experience, strong SQL, dbt, data modeling (Kimball / star schema),
+      a BI tool such as Looker or Tableau, and Git.
+      Bonus: Python, A/B testing.
+  - id: ae-03
+    cluster: analytics_engineer
+    label: fit
+    company: Pinecone Health
+    title: Lead Analytics Engineer
+    location: Hyderabad
+    why: dbt + Airflow + BigQuery, lead level fits 10 years
+    description: |
+      Requirements: 8+ years of experience. SQL, dbt, BigQuery, Airflow, dimensional modeling.
+      Mentor 3 analytics engineers and partner with stakeholders on metric definitions.
+      Preferred: Looker, Python.
+  - id: ae-04
+    cluster: analytics_engineer
+    label: no_fit
+    company: Streamline Logistics
+    title: Analytics Engineer
+    location: Pune
+    why: Snowflake + Dagster + Fivetran + Sigma stack, persona has only equivalents
+    description: |
+      Requirements
+      - 5+ years with Snowflake, Dagster, Fivetran and SQLMesh
+      - Sigma Computing dashboards
+      - Terraform and Kubernetes for our data platform
+  - id: ae-05
+    cluster: analytics_engineer
+    label: no_fit
+    company: Brightwave
+    title: Junior Analytics Engineer
+    location: Bangalore
+    why: too junior (1-3 years)
+    description: |
+      Requirements: 1-3 years of experience with SQL and dbt. Looker exposure is a plus.
+      Great first role for recent graduates who love data modeling.
+  - id: ae-06
+    cluster: analytics_engineer
+    label: no_fit
+    company: Globant Data
+    title: Analytics Engineer (US)
+    location: Remote - United States
+    why: US-only remote, needs US work authorization
+    description: |
+      Must be authorized to work in the United States; visa sponsorship is not available.
+      Requirements: 5+ years of SQL, dbt, BigQuery, Looker.
+  - id: ae-07
+    cluster: analytics_engineer
+    label: fit
+    company: Coral Payments
+    title: Senior Analytics Engineer
+    location: Gurgaon
+    why: BigQuery + dbt + Looker, salary above floor
+    description: |
+      Requirements: 7+ years. SQL, dbt, BigQuery, LookML, ETL pipelines, data quality testing in Python.
+      Compensation: 40-55 LPA.
+  - id: ae-08
+    cluster: analytics_engineer
+    label: no_fit
+    company: Tinyco
+    title: Analytics Engineer
+    location: Chennai
+    why: stated salary below floor (12-18 LPA)
+    description: |
+      Requirements: 5+ years, SQL, dbt, Looker, BigQuery. Salary: 12-18 LPA.
+  - id: bi-01
+    cluster: bi_developer
+    label: fit
+    company: Lumen SaaS
+    title: Looker Developer
+    location: Remote (India)
+    why: Looker/LookML/SSO embedding exact match
+    description: |
+      Requirements
+      - 6+ years in BI, 4+ years of Looker and LookML
+      - BigQuery and SQL performance tuning (PDTs, datagroups)
+      - SSO embedding of Looker dashboards for customers
+  - id: bi-02
+    cluster: bi_developer
+    label: fit
+    company: Orbit Media
+    title: BI Engineer
+    location: Bengaluru
+    why: Looker + BigQuery + dashboards
+    description: |
+      You have: 6+ years building dashboards and KPI reporting, strong SQL, Looker or Tableau,
+      BigQuery or Snowflake, and stakeholder management with business teams.
+  - id: bi-03
+    cluster: bi_developer
+    label: no_fit
+    company: Contour Energy
+    title: Power BI Developer
+    location: Noida
+    why: Power BI + DAX + Azure stack; persona has Power BI only self-attested and no Azure
+    description: |
+      Requirements
+      - 6+ years with Power BI, DAX and Power Query
+      - Azure Synapse, Azure Data Factory, SQL Server
+      - SSIS and SSRS report migration
+  - id: bi-04
+    cluster: bi_developer
+    label: no_fit
+    company: Blocked Corp
+    title: Looker Developer
+    location: Bangalore
+    why: blocked company
+    description: |
+      Requirements: 6+ years of Looker, LookML, BigQuery and SQL. Embedded analytics experience.
+  - id: bi-05
+    cluster: bi_developer
+    label: fit
+    company: Helix Insurance
+    title: Senior BI Developer
+    location: Mumbai
+    why: Tableau + SQL + Excel; persona has Tableau (familiar) and Looker equivalent, strong SQL
+    description: |
+      Requirements: 7+ years in BI. SQL, Tableau or Looker, Excel, dashboards for leadership,
+      data modeling. Nice to have: Python, BigQuery.
+  - id: bi-06
+    cluster: bi_developer
+    label: no_fit
+    company: Qlikster
+    title: Qlik Sense Developer
+    location: Kolkata
+    why: Qlik-specific, persona has no Qlik
+    description: |
+      Requirements: 5+ years of Qlik Sense and QlikView scripting, set analysis, NPrinting,
+      Oracle and SAP HANA data sources.
+  - id: de-01
+    cluster: data_engineer
+    label: fit
+    company: Atlas Commerce
+    title: Data Engineer
+    location: Bangalore
+    why: Airflow + BigQuery + Python + SQL + dbt
+    description: |
+      Requirements
+      - 6+ years building ETL pipelines in Python and SQL
+      - Airflow DAGs, BigQuery, dbt
+      - PostgreSQL source systems
+      Nice to have: Kafka
+  - id: de-02
+    cluster: data_engineer
+    label: no_fit
+    company: Vector Streams
+    title: Senior Data Engineer
+    location: Hyderabad
+    why: Spark/Scala/Kafka/Flink streaming stack
+    description: |
+      Requirements: 6+ years with Apache Spark and Scala, Kafka, Flink, Hadoop, Java, Kubernetes,
+      and AWS EMR. Build low-latency streaming pipelines processing 2M events per second.
+  - id: de-03
+    cluster: data_engineer
+    label: no_fit
+    company: Cirrus Cloud
+    title: Azure Data Engineer
+    location: Pune
+    why: Azure-only stack
+    description: |
+      Requirements: 6+ years. Azure Data Factory, Azure Synapse, Databricks, PySpark, ADLS,
+      Delta Lake, Azure DevOps CI/CD.
+  - id: de-04
+    cluster: data_engineer
+    label: fit
+    company: Peak Travel
+    title: Data Engineer (GCP)
+    location: Remote - India
+    why: GCP BigQuery + Airflow + Python
+    description: |
+      What you'll need: 5-9 years of experience with Python, SQL, BigQuery, Airflow (Cloud Composer),
+      dbt, data modeling. Nice to have: Pub/Sub, Dataflow.
+  - id: de-05
+    cluster: data_engineer
+    label: no_fit
+    company: Kafka Kings
+    title: Platform Data Engineer
+    location: London, UK
+    why: abroad, needs UK right to work
+    description: |
+      You must have the right to work in the UK. 5+ years Python, Airflow, BigQuery, dbt.
+  - id: de-06
+    cluster: data_engineer
+    label: no_fit
+    company: Crowdgig
+    title: Freelance Data Engineer
+    location: Remote - India
+    why: dealbreaker (commission only)
+    description: |
+      Commission only engagement. 5+ years Python, SQL, Airflow, BigQuery.
+  - id: de-07
+    cluster: data_engineer
+    label: no_fit
+    company: Ironclad Systems
+    title: Principal Data Architect
+    location: Bangalore
+    why: too senior (18+ years)
+    description: |
+      Requirements: 18+ years of experience in data architecture, SQL, BigQuery, Airflow,
+      enterprise data governance across 40 business units.
+  - id: al-01
+    cluster: analytics_lead
+    label: fit
+    company: Meridian Marketplace
+    title: Analytics Lead
+    location: Bengaluru
+    why: SQL + A/B testing + statistics + BI + stakeholders, lead level
+    description: |
+      Lead a team of 4 analysts. 8+ years in analytics. SQL, Looker or Tableau, A/B testing,
+      statistics, stakeholder management, KPI dashboards. Nice to have: Python, dbt.
+  - id: al-02
+    cluster: analytics_lead
+    label: fit
+    company: Sapphire Bank
+    title: Manager, Business Intelligence
+    location: Mumbai
+    why: BI team lead with SQL, Looker, BigQuery
+    description: |
+      Requirements: 9+ years; manage 6 BI engineers; SQL, Looker, BigQuery, data governance
+      and self-serve analytics; stakeholder communication with executives.
+  - id: al-03
+    cluster: analytics_lead
+    label: no_fit
+    company: Growthly
+    title: Head of Marketing Analytics
+    location: Delhi
+    why: marketing mix modeling / attribution / GA4 specialist
+    description: |
+      Requirements: 10+ years in marketing analytics. Marketing mix modeling, multi-touch attribution,
+      GA4, Adobe Analytics, R, SAS, media budget optimization.
+  - id: al-04
+    cluster: analytics_lead
+    label: fit
+    company: Nimbus Games
+    title: Product Analytics Lead
+    location: Remote - India
+    why: A/B testing, SQL, statistics, BigQuery, dashboards
+    description: |
+      Requirements: 7+ years of product analytics. Experimentation and A/B testing, statistics,
+      SQL on BigQuery, dashboards in Looker, Python for analysis.
+  - id: ds-01
+    cluster: data_scientist
+    label: no_fit
+    company: Neuron Labs
+    title: Machine Learning Engineer
+    location: Bangalore
+    why: deep ML (PyTorch, MLOps)
+    description: |
+      Requirements: 5+ years building machine learning models in production with PyTorch,
+      TensorFlow, MLflow, Kubernetes and feature stores. NLP and deep learning.
+  - id: ds-02
+    cluster: data_scientist
+    label: no_fit
+    company: Forecastly
+    title: Senior Data Scientist
+    location: Chennai
+    why: forecasting + scikit-learn + XGBoost modeling focus
+    description: |
+      Requirements: 6+ years. Time series forecasting, scikit-learn, XGBoost, machine learning,
+      Spark, SageMaker deployment.
+  - id: ds-03
+    cluster: data_scientist
+    label: fit
+    company: Promptly AI
+    title: Analytics Engineer, LLM Products
+    location: Bangalore
+    why: SQL + Python + LLM pipelines + dbt + BigQuery
+    description: |
+      Requirements: 6+ years. SQL, Python, dbt, BigQuery. Build LLM pipelines and evaluate
+      generative AI features with local LLMs (Ollama) and dashboards for product teams.
+  - id: da-01
+    cluster: data_analyst
+    label: fit
+    company: Cedar Retail
+    title: Senior Data Analyst
+    location: Bangalore
+    why: SQL + Excel + Tableau + A/B testing, senior level
+    description: |
+      Requirements: 6+ years. SQL, Excel, Tableau or Looker dashboards, A/B testing, statistics,
+      Python (pandas) for ad-hoc analysis.
+  - id: da-02
+    cluster: data_analyst
+    label: no_fit
+    company: Unpaid Ventures
+    title: Data Analyst Intern
+    location: Bangalore
+    why: dealbreaker (unpaid) and too junior
+    description: |
+      This is an unpaid internship. 0-1 years of experience. Excel and SQL.
+  - id: da-03
+    cluster: data_analyst
+    label: no_fit
+    company: Riskworks
+    title: Credit Risk Analyst
+    location: Mumbai
+    why: SAS + credit risk modeling specialist
+    description: |
+      Requirements: 6+ years in credit risk. SAS, R, credit risk modeling, stress testing,
+      Basel regulatory reporting, VaR.
+  - id: da-04
+    cluster: data_analyst
+    label: fit
+    company: Harbor Analytics
+    title: Lead Data Analyst
+    location: Remote - India
+    why: SQL + BigQuery + Looker + Python + stakeholders
+    description: |
+      Requirements: 7+ years in analytics. SQL, BigQuery, Looker dashboards, Python and pandas,
+      stakeholder management. Nice to have: dbt, Airflow.

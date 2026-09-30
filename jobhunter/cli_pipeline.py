@@ -225,3 +225,44 @@ def queue_done(item_id: int = typer.Argument(...)) -> None:
         n = conn.execute("UPDATE human_queue SET status='done', resolved_at=datetime('now')"
                          " WHERE id=?", (item_id,)).rowcount
     echo("done" if n else f"no queue item {item_id}")
+
+
+# ---------------------------------------------------------------- M2 fit scoring
+
+
+@app.command("score")
+def score_cmd(
+    job: int | None = typer.Option(None, "--job", help="Only this job id."),
+    limit: int = typer.Option(200, "--limit", help="Max jobs this run."),
+    rescore: bool = typer.Option(False, "--rescore", help="Also re-score fit/archived jobs."),
+) -> None:
+    """Prefilter + score new jobs. Below threshold -> archived with reasons."""
+    from jobhunter.context import load_ctx
+    from jobhunter.fit.pipeline import pending_jobs, score_job
+
+    ctx = load_ctx()
+    jobs = pending_jobs(ctx.conn, job, rescore, limit)
+    if not jobs:
+        echo("nothing to score (jobs with status 'new')")
+        return
+    counts: dict[str, int] = {}
+    for row in jobs:
+        out = score_job(ctx.conn, row, profile=ctx.profile, constraints=ctx.constraints,
+                        settings=ctx.settings, vocab=ctx.vocab, client=ctx.client)
+        counts[out.status] = counts.get(out.status, 0) + 1
+        score = "-" if out.score is None else f"{out.score:.2f}"
+        echo(f"{out.job_id:5} {out.status:9} {score:>5}  {row['company'][:20]:20} "
+             f"{row['title'][:34]:34} {(out.reasons or [''])[0][:60]}")
+    echo("  ".join(f"{k}: {v}" for k, v in sorted(counts.items())))
+
+
+@app.command("eval")
+def eval_cmd(
+    live: bool = typer.Option(False, "--live", help="Use the real screen model (costs money)."),
+) -> None:
+    """Score evals/jds.yaml for the fake persona; write precision/recall to evals/REPORT.md."""
+    from jobhunter.fit.evaluate import main as run
+
+    m, path = run(live=live)
+    echo(f"precision {m['precision']:.2f}  recall {m['recall']:.2f}  "
+         f"(TP {m['tp']} FP {m['fp']} FN {m['fn']} TN {m['tn']})  -> {path}")

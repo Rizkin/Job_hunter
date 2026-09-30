@@ -12,7 +12,13 @@ against `rig/agents/reviewer/guidance/role.md`.
    yes, leaving reason, dealbreakers none, years 6-20, CFA Level II 2020, FRM Part I 2021).
    Fill in yourself: current / expected CTC, salary floor (`salary.skip_if_stated_max_below_lpa`),
    dates, bullets, and `have:` levels in the skill bank.
-2. Set real model ids in `config/settings.yaml` (`REPLACE`), keeping tailor and
+2. Your years filter (6-20) skips any JD whose stated years top out at or below 6
+   ("5+ years", "3-6 years"). Many senior Indian JDs say "5+ years"; if you want those,
+   set `experience.skip_if_required_years_below: 5` in `profile/constraints.yaml`.
+3. Run the live eval once real model ids and keys are set:
+   `uv run jh eval --live` (about 20 screen calls, well under $0.05) and check
+   `evals\REPORT.md`. Offline numbers are optimistic (same author wrote labels and scorer).
+4. Set real model ids in `config/settings.yaml` (`REPLACE`), keeping tailor and
    critic on different providers.
 
 ## Milestones
@@ -20,8 +26,8 @@ against `rig/agents/reviewer/guidance/role.md`.
 |---|---|
 | M0 Scaffold | done |
 | M1 Discovery | done |
-| M2 Fit scoring | next |
-| M3 Tailoring | - |
+| M2 Fit scoring | done (offline eval: precision 1.00 / recall 1.00 on 32 JDs; live eval pending, see Needs human) |
+| M3 Tailoring | next |
 | M4 Verify + critic | - |
 | M5 Apply | - |
 | M6 Tracker + UI | - |
@@ -52,6 +58,16 @@ uv run jh jd set 1 --file jd.txt
 ```
 Tests: `uv run pytest -q tests\test_m1_discover.py`
 
+### M2 fit scoring (PowerShell)
+```powershell
+uv run jh --fake-llm eval                     # offline eval -> evals\REPORT.md
+uv run jh --fake-llm score                    # scores all 'new' jobs, zero spend
+uv run jh jobs show 1                         # prefilter + rubric reasons, gaps
+uv run jh score --job 1                       # real screen model (needs key + model id)
+uv run jh budget
+```
+Tests: `uv run pytest -q tests\fit`
+
 ## Known limits
 - Stack notes: none changed from CONVENTIONS.md.
 - `jh doctor` exits 0 even when files are missing (it is a report).
@@ -62,5 +78,9 @@ Tests: `uv run pytest -q tests\test_m1_discover.py`
   query parameter; otherwise the job is skipped (we never follow portal redirects).
 - Portal jobs never have a JD automatically (we never fetch portal pages): paste it with
   `jh jd set`, or the same job arriving from a company board fills it in.
+- Fit scoring runs a deterministic keyword pre-score first; JDs below
+  `fit.min_keyword_score` (0.25) are archived without an LLM call (cheap by design). If
+  a JD uses words outside the skill bank, it can be under-scored; add aliases to
+  `profile/skill_catalog.yaml`.
 - Keyword repeat counting (anti-stuffing) uses the skill vocabulary, so a JD
   keyword that is not in any catalog is not counted.

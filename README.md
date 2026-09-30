@@ -91,6 +91,9 @@ only), `--fake-llm` (offline).
 | `jh jobs list [--status S]` / `jh jobs show <id>` | Browse jobs, sources, scores. |
 | `jh queue [--all]` / `jh queue done <id>` | Human queue (needs JD, captcha, low-confidence answers...). |
 
+| `jh score [--job ID] [--limit N] [--rescore]` | Prefilter (location/visa, years, dealbreakers, blocked companies, salary), keyword pre-score, then the cheap screen model. Below `fit_threshold` -> archived with reasons. |
+| `jh eval [--live]` | Precision/recall of fit scoring on `evals/jds.yaml` (fake persona) -> `evals/REPORT.md`. |
+
 More commands arrive with each milestone; see `STATUS.md`.
 
 ### Gmail (optional)
