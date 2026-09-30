@@ -1,0 +1,13 @@
+budgets_usd: { openrouter: 1.00, anthropic: 1.00, openai: 1.00 }
+models:
+  screen:  { provider: openrouter, model: test/cheap-model }
+  tailor:  { provider: anthropic,  model: test-tailor }
+  critic:  { provider: openai,     model: test-critic }
+  answers: { provider: openrouter, model: test/cheap-model }
+tailor: { max_skills: 14, max_keyword_repeats: 2, max_pages: 2 }
+apply:
+  default_mode: dry_run
+  promote_after_clean_approvals: 3
+  demote_on_any_error_or_edit: true
+  min_seconds_between_submissions_per_domain: 60
+discovery: { companies_file: config/companies.yaml, mail_import_dir: data/mail-import }

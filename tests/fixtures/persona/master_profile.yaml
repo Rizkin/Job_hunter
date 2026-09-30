@@ -1,0 +1,105 @@
+# FAKE PERSONA for tests. Not a real person.
+contact:
+  name: "Asha Testperson"
+  email: "asha.testperson@example.com"
+  phone: "+91 90000 00000"
+  location: "Bangalore, Karnataka, India"
+  linkedin: "https://example.com/in/asha-testperson"
+  github: "https://example.com/asha-testperson"
+
+summary_facts:
+  - id: s_years
+    text: "8 years in analytics engineering and BI across SaaS and retail"
+  - id: s_bi
+    text: "Built governed self-serve BI on Looker and BigQuery used by 300+ people"
+  - id: s_cert
+    text: "CFA Level II candidate with a finance and risk analytics background"
+
+work_history:
+  - id: w_northwind
+    company: "Northwind Analytics"
+    title: "Senior Analytics Engineer"
+    start: "2021-03"
+    end: present
+    location: "Bangalore"
+    bullets:
+      - id: w_northwind_b1
+        text: "Modeled 40+ LookML explores on BigQuery with PDTs and access filters, cutting dashboard load time by 60%"
+        skills: [looker, lookml, bigquery]
+      - id: w_northwind_b2
+        text: "Built dbt models and Airflow DAGs that load 120 GB/day from Postgres into BigQuery"
+        skills: [dbt, airflow, bigquery, postgresql, sql]
+      - id: w_northwind_b3
+        text: "Embedded Looker dashboards for 200 customers using SSO embedding"
+        skills: [looker, sso-embedding]
+      - id: w_northwind_b4
+        text: "Wrote Python data-quality checks that caught 95% of broken loads before business hours"
+        skills: [python, sql]
+  - id: w_contoso
+    company: "Contoso Retail"
+    title: "Data Analyst"
+    start: "2017-06"
+    end: "2021-02"
+    location: "Chennai"
+    bullets:
+      - id: w_contoso_b1
+        text: "Automated weekly sales reporting in SQL and Excel, saving 10 hours a week"
+        skills: [sql, excel]
+      - id: w_contoso_b2
+        text: "Ran A/B tests on 12 promotions and presented results to category heads"
+        skills: [ab-testing, statistics]
+  - id: w_contoso_sr
+    company: "Contoso Retail"
+    title: "Senior Data Analyst"
+    start: "2016-01"
+    end: "2017-05"
+    location: "Chennai"
+    bullets:
+      - id: w_contoso_sr_b1
+        text: "Built Tableau dashboards for 5 regional managers"
+        skills: [tableau]
+
+projects:
+  - id: p_backtest
+    name: "Leverage backtester (personal)"
+    period: "2025"
+    kind: personal
+    bullets:
+      - id: p_backtest_b1
+        text: "Backtested leveraged index strategies over 20 years of prices in Python and pandas"
+        skills: [python, pandas]
+  - id: p_digest
+    name: "Market digest pipeline (shadow project)"
+    period: "2026"
+    kind: shadow
+    bullets:
+      - id: p_digest_b1
+        text: "Pipeline summarizing video transcripts into a daily brief with a local LLM via Ollama"
+        skills: [python, ollama, llm-pipelines]
+
+skills:
+  - { key: looker, name: "Looker", level: expert, evidence: [w_northwind_b1, w_northwind_b3] }
+  - { key: lookml, name: "LookML", level: expert, evidence: [w_northwind_b1] }
+  - { key: bigquery, name: "BigQuery", level: expert, evidence: [w_northwind_b1, w_northwind_b2] }
+  - { key: sql, name: "SQL", level: expert, evidence: [w_northwind_b2, w_contoso_b1] }
+  - { key: dbt, name: "dbt", level: working, evidence: [w_northwind_b2] }
+  - { key: airflow, name: "Apache Airflow", level: working, evidence: [w_northwind_b2] }
+  - { key: postgresql, name: "PostgreSQL", level: working, evidence: [w_northwind_b2] }
+  - { key: python, name: "Python", level: working, evidence: [w_northwind_b4, p_backtest_b1] }
+  - { key: pandas, name: "pandas", level: working, evidence: [p_backtest_b1] }
+  - { key: sso-embedding, name: "Looker SSO embedding", level: working, evidence: [w_northwind_b3] }
+  - { key: excel, name: "Excel", level: expert, evidence: [w_contoso_b1] }
+  - { key: ab-testing, name: "A/B testing", level: working, evidence: [w_contoso_b2] }
+  - { key: statistics, name: "Statistics", level: working, evidence: [w_contoso_b2] }
+  - { key: tableau, name: "Tableau", level: familiar, evidence: [w_contoso_sr_b1] }
+  - { key: ollama, name: "Ollama", level: working, evidence: [p_digest_b1] }
+  - { key: llm-pipelines, name: "LLM pipelines", level: working, evidence: [p_digest_b1] }
+
+education:
+  - institution: "Example Institute of Technology"
+    degree: "B.Tech, Computer Science"
+    start: 2008
+    end: 2012
+
+certifications:
+  - { name: "CFA Level II", issuer: "CFA Institute", year: 2020 }

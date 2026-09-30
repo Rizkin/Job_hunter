@@ -1,0 +1,185 @@
+# Default skill catalog: the industry vocabulary for analytics / data engineering /
+# data science / BI roles (2026). Used for JD keyword normalization, gap reports,
+# gap-based matching and skill grouping. It is NOT the fact bank.
+#
+# `jh skills init` copies this to profile/skill_catalog.yaml. There, set `have` for
+# each skill you honestly have:
+#   in_profile  -> already in master_profile.yaml with bullets that prove it
+#   expert | working | familiar -> self-attested: may appear in the skills section,
+#                  summary and fit scoring; NEVER inside a bullet (no proof)
+#   no | null   -> matching and gap reports only; never on a resume
+# The tailor picks from this bank per JD; nothing with have: no/null is ever claimed.
+catalog:
+  languages:
+    - { key: sql, name: "SQL", have: null, aliases: [window functions, CTEs, T-SQL, PL/SQL, ANSI SQL, SQL query optimization] }
+    - { key: python, name: "Python", have: null, aliases: [python3] }
+    - { key: pandas, name: "pandas", have: null, aliases: [] }
+    - { key: polars, name: "Polars", have: null, aliases: [] }
+    - { key: r, name: "R", have: null, aliases: [R programming, RStudio, tidyverse, dplyr, ggplot2] }
+    - { key: sas, name: "SAS", have: null, aliases: [SAS Enterprise Guide, SAS Base] }
+    - { key: excel, name: "Excel", have: null, aliases: [Microsoft Excel, MS Excel, advanced Excel, VBA, Power Query, pivot tables] }
+    - { key: google-sheets, name: "Google Sheets", have: null, aliases: [Sheets] }
+    - { key: scala, name: "Scala", have: null, aliases: [] }
+    - { key: java, name: "Java", have: null, aliases: [] }
+    - { key: bash, name: "Bash / Linux", have: null, aliases: [bash, shell scripting, Linux, Unix, shell] }
+    - { key: typescript, name: "TypeScript / JavaScript", have: null, aliases: [TypeScript, JavaScript, Node.js] }
+    - { key: golang, name: "Golang", have: null, aliases: [Go language] }
+  cloud:
+    - { key: aws, name: "AWS", have: null, aliases: [Amazon Web Services] }
+    - { key: s3, name: "Amazon S3", have: null, aliases: [S3] }
+    - { key: redshift, name: "Amazon Redshift", have: null, aliases: [Redshift] }
+    - { key: aws-glue, name: "AWS Glue", have: null, aliases: [Glue] }
+    - { key: athena, name: "Amazon Athena", have: null, aliases: [Athena] }
+    - { key: emr, name: "Amazon EMR", have: null, aliases: [EMR] }
+    - { key: sagemaker, name: "SageMaker", have: null, aliases: [Amazon SageMaker] }
+    - { key: kinesis, name: "Kinesis", have: null, aliases: [Amazon Kinesis] }
+    - { key: aws-lambda, name: "AWS Lambda", have: null, aliases: [Lambda functions] }
+    - { key: gcp, name: "Google Cloud (GCP)", have: null, aliases: [GCP, Google Cloud Platform, Google Cloud] }
+    - { key: bigquery, name: "BigQuery", have: null, aliases: [BQ, Google BigQuery] }
+    - { key: gcs, name: "Google Cloud Storage", have: null, aliases: [GCS] }
+    - { key: dataflow, name: "Dataflow", have: null, aliases: [GCP Dataflow, Apache Beam] }
+    - { key: dataproc, name: "Dataproc", have: null, aliases: [] }
+    - { key: vertex-ai, name: "Vertex AI", have: null, aliases: [] }
+    - { key: pubsub, name: "Pub/Sub", have: null, aliases: [Google Pub/Sub, PubSub] }
+    - { key: azure, name: "Azure", have: null, aliases: [Microsoft Azure] }
+    - { key: synapse, name: "Azure Synapse", have: null, aliases: [Synapse Analytics] }
+    - { key: azure-data-factory, name: "Azure Data Factory", have: null, aliases: [ADF] }
+    - { key: azure-ml, name: "Azure ML", have: null, aliases: [Azure Machine Learning] }
+    - { key: event-hubs, name: "Azure Event Hubs", have: null, aliases: [Event Hubs] }
+    - { key: cloud-cost, name: "Cloud cost control", have: null, aliases: [FinOps, slot reservations, query cost optimization] }
+  warehouses_lakes:
+    - { key: snowflake, name: "Snowflake", have: null, aliases: [] }
+    - { key: clickhouse, name: "ClickHouse", have: null, aliases: [] }
+    - { key: duckdb, name: "DuckDB / MotherDuck", have: null, aliases: [DuckDB, MotherDuck] }
+    - { key: databricks, name: "Databricks", have: null, aliases: [Databricks Lakehouse] }
+    - { key: delta-lake, name: "Delta Lake", have: null, aliases: [] }
+    - { key: iceberg, name: "Apache Iceberg", have: null, aliases: [Iceberg] }
+    - { key: hudi, name: "Apache Hudi", have: null, aliases: [Hudi] }
+    - { key: paimon, name: "Apache Paimon", have: null, aliases: [Paimon] }
+    - { key: adls, name: "Azure Data Lake Storage", have: null, aliases: [ADLS] }
+    - { key: postgresql, name: "PostgreSQL", have: null, aliases: [Postgres, pgvector] }
+    - { key: mysql, name: "MySQL / MariaDB", have: null, aliases: [MySQL, MariaDB] }
+    - { key: sql-server, name: "SQL Server", have: null, aliases: [MSSQL, Microsoft SQL Server] }
+    - { key: oracle, name: "Oracle Database", have: null, aliases: [Oracle DB, Oracle] }
+    - { key: mongodb, name: "MongoDB", have: null, aliases: [Mongo] }
+    - { key: cassandra, name: "Cassandra", have: null, aliases: [Apache Cassandra] }
+    - { key: redis, name: "Redis", have: null, aliases: [] }
+    - { key: elasticsearch, name: "Elasticsearch / OpenSearch", have: null, aliases: [Elasticsearch, OpenSearch, ELK] }
+    - { key: hadoop, name: "Hadoop / Hive", have: null, aliases: [Hadoop, Hive, HDFS] }
+  ingestion_streaming:
+    - { key: fivetran, name: "Fivetran", have: null, aliases: [] }
+    - { key: airbyte, name: "Airbyte", have: null, aliases: [] }
+    - { key: dlt, name: "dlt (data load tool)", have: null, aliases: [dlthub] }
+    - { key: stitch, name: "Stitch", have: null, aliases: [Stitch Data] }
+    - { key: hevo, name: "Hevo", have: null, aliases: [Hevo Data] }
+    - { key: meltano, name: "Meltano", have: null, aliases: [] }
+    - { key: matillion, name: "Matillion", have: null, aliases: [] }
+    - { key: kafka, name: "Apache Kafka", have: null, aliases: [Kafka, Kafka Connect, Confluent] }
+    - { key: debezium, name: "Debezium", have: null, aliases: [] }
+    - { key: cdc, name: "Change data capture (CDC)", have: null, aliases: [CDC, change data capture] }
+    - { key: flink, name: "Apache Flink", have: null, aliases: [Flink] }
+    - { key: spark-streaming, name: "Spark Streaming", have: null, aliases: [Structured Streaming] }
+    - { key: sqoop, name: "Sqoop", have: null, aliases: [] }
+    - { key: estuary, name: "Estuary", have: null, aliases: [] }
+    - { key: rest-apis, name: "REST API ingestion", have: null, aliases: [REST APIs, REST API, API integration, webhooks] }
+    - { key: web-scraping, name: "Web data extraction", have: null, aliases: [web scraping, BeautifulSoup, Scrapy] }
+  transformation_modeling:
+    - { key: dbt, name: "dbt (Core / Cloud)", have: null, aliases: [data build tool, dbt Core, dbt Cloud] }
+    - { key: sqlmesh, name: "SQLMesh", have: null, aliases: [] }
+    - { key: dataform, name: "Dataform", have: null, aliases: [] }
+    - { key: coalesce, name: "Coalesce", have: null, aliases: [] }
+    - { key: spark, name: "Apache Spark / PySpark", have: null, aliases: [Spark, PySpark, Spark SQL] }
+    - { key: nifi, name: "Apache NiFi", have: null, aliases: [NiFi] }
+    - { key: dimensional-modeling, name: "Dimensional modeling (Kimball)", have: null, aliases: [Kimball, star schema, snowflake schema, dimensional modelling, fact and dimension tables] }
+    - { key: data-vault, name: "Data Vault", have: null, aliases: [Data Vault 2.0] }
+    - { key: medallion, name: "Medallion architecture", have: null, aliases: [bronze/silver/gold, medallion] }
+    - { key: scd, name: "Slowly changing dimensions", have: null, aliases: [SCD, SCD Type 2] }
+    - { key: incremental-models, name: "Incremental loads", have: null, aliases: [incremental models, incremental loading] }
+    - { key: data-contracts, name: "Data contracts", have: null, aliases: [] }
+    - { key: etl, name: "ETL / ELT pipelines", have: null, aliases: [ETL, ELT, data pipelines, ETL pipelines] }
+    - { key: data-modeling, name: "Data modeling", have: null, aliases: [data modelling, data model] }
+  orchestration:
+    - { key: airflow, name: "Apache Airflow", have: null, aliases: [Airflow, Cloud Composer, MWAA] }
+    - { key: dagster, name: "Dagster", have: null, aliases: [] }
+    - { key: prefect, name: "Prefect", have: null, aliases: [] }
+    - { key: kestra, name: "Kestra", have: null, aliases: [] }
+    - { key: flyte, name: "Flyte", have: null, aliases: [] }
+    - { key: argo, name: "Argo Workflows", have: null, aliases: [Argo] }
+    - { key: github-actions, name: "GitHub Actions", have: null, aliases: [] }
+    - { key: cron, name: "Cron scheduling", have: null, aliases: [cron jobs] }
+  quality_governance:
+    - { key: great-expectations, name: "Great Expectations", have: null, aliases: [GX] }
+    - { key: dbt-tests, name: "dbt tests", have: null, aliases: [] }
+    - { key: soda, name: "Soda", have: null, aliases: [Soda Core] }
+    - { key: monte-carlo, name: "Monte Carlo (data observability)", have: null, aliases: [Monte Carlo Data] }
+    - { key: datadog, name: "Datadog", have: null, aliases: [] }
+    - { key: elementary, name: "Elementary", have: null, aliases: [] }
+    - { key: data-lineage, name: "Data lineage", have: null, aliases: [OpenLineage, lineage] }
+    - { key: data-catalog, name: "Data catalogs", have: null, aliases: [Atlan, Alation, Collibra, DataHub, Unity Catalog] }
+    - { key: data-governance, name: "Data governance", have: null, aliases: [governance, RBAC, column-level security, row-level security, access controls] }
+    - { key: pii-privacy, name: "PII / privacy compliance", have: null, aliases: [PII, GDPR, SOC2, SOC 2, DPDP] }
+    - { key: data-quality, name: "Data quality", have: null, aliases: [data validation, data observability] }
+  bi_semantic:
+    - { key: tableau, name: "Tableau", have: null, aliases: [Tableau Desktop, Tableau Server] }
+    - { key: looker, name: "Looker", have: null, aliases: [Looker Studio Pro, Google Looker] }
+    - { key: lookml, name: "LookML", have: null, aliases: [] }
+    - { key: power-bi, name: "Power BI", have: null, aliases: [PowerBI, DAX, Power BI Desktop] }
+    - { key: looker-studio, name: "Looker Studio", have: null, aliases: [Data Studio, Google Data Studio] }
+    - { key: metabase, name: "Metabase", have: null, aliases: [] }
+    - { key: superset, name: "Apache Superset", have: null, aliases: [Superset] }
+    - { key: hex, name: "Hex", have: null, aliases: [Hex notebooks] }
+    - { key: mode, name: "Mode Analytics", have: null, aliases: [] }
+    - { key: sigma, name: "Sigma Computing", have: null, aliases: [] }
+    - { key: qlik, name: "Qlik", have: null, aliases: [Qlik Sense, QlikView] }
+    - { key: semantic-layer, name: "Semantic layer", have: null, aliases: [dbt Semantic Layer, MetricFlow, Cube, metrics layer] }
+    - { key: embedded-analytics, name: "Embedded analytics", have: null, aliases: [SSO embedding, embedded dashboards] }
+    - { key: reverse-etl, name: "Reverse ETL", have: null, aliases: [Hightouch, Census] }
+    - { key: dashboards, name: "Dashboarding & KPI reporting", have: null, aliases: [dashboards, dashboarding, KPI reporting, reporting] }
+    - { key: self-serve-bi, name: "Self-serve BI", have: null, aliases: [self-service BI, self-serve analytics] }
+  analytics_methods:
+    - { key: statistics, name: "Statistics", have: null, aliases: [statistical analysis, hypothesis testing, regression analysis, inferential statistics] }
+    - { key: ab-testing, name: "A/B testing & experimentation", have: null, aliases: [A/B testing, AB testing, experimentation, experiment design] }
+    - { key: product-analytics, name: "Product analytics", have: null, aliases: [Amplitude, Mixpanel, funnel analysis, cohort analysis, retention analysis] }
+    - { key: google-analytics, name: "Google Analytics (GA4)", have: null, aliases: [GA4, Google Analytics] }
+    - { key: forecasting, name: "Forecasting", have: null, aliases: [time series forecasting, demand forecasting, time series] }
+    - { key: marketing-analytics, name: "Marketing analytics", have: null, aliases: [attribution, marketing mix modeling, MMM] }
+    - { key: business-analysis, name: "Business analysis", have: null, aliases: [requirements gathering, stakeholder management] }
+    - { key: kpi-design, name: "Metric / KPI design", have: null, aliases: [metrics definition, north star metrics] }
+  ml_datascience:
+    - { key: machine-learning, name: "Machine learning", have: null, aliases: [ML, predictive modeling, predictive modelling] }
+    - { key: scikit-learn, name: "scikit-learn", have: null, aliases: [sklearn] }
+    - { key: xgboost, name: "XGBoost / LightGBM", have: null, aliases: [XGBoost, LightGBM, gradient boosting] }
+    - { key: pytorch, name: "PyTorch", have: null, aliases: [] }
+    - { key: tensorflow, name: "TensorFlow", have: null, aliases: [Keras] }
+    - { key: mlflow, name: "MLflow", have: null, aliases: [] }
+    - { key: mlops, name: "MLOps", have: null, aliases: [model deployment, model monitoring, feature store] }
+    - { key: nlp, name: "NLP", have: null, aliases: [natural language processing, text analytics] }
+    - { key: jupyter, name: "Jupyter", have: null, aliases: [Jupyter notebooks, notebooks] }
+  genai_llm:
+    - { key: llm-pipelines, name: "LLM pipelines", have: null, aliases: [LLM applications, generative AI, GenAI, large language models, LLMs] }
+    - { key: prompt-engineering, name: "Prompt engineering", have: null, aliases: [] }
+    - { key: rag, name: "Retrieval-augmented generation (RAG)", have: null, aliases: [RAG, vector search, embeddings] }
+    - { key: vector-db, name: "Vector databases", have: null, aliases: [Pinecone, Weaviate, Chroma, Qdrant, Milvus] }
+    - { key: langchain, name: "LangChain / LlamaIndex", have: null, aliases: [LangChain, LlamaIndex, LangGraph] }
+    - { key: ollama, name: "Ollama / local LLMs", have: null, aliases: [Ollama, local LLMs, llama.cpp] }
+    - { key: llm-apis, name: "LLM APIs (OpenAI / Anthropic)", have: null, aliases: [OpenAI API, Anthropic API, Claude API, GPT-4, OpenRouter] }
+    - { key: ai-agents, name: "AI agents", have: null, aliases: [agentic workflows, multi-agent, agents, MCP, OpenRig] }
+    - { key: llm-evals, name: "LLM evaluation", have: null, aliases: [LLM evals, evals] }
+  finance_risk:
+    - { key: financial-analysis, name: "Financial analysis", have: null, aliases: [financial modeling, financial modelling, valuation, FP&A] }
+    - { key: risk-analytics, name: "Risk analytics", have: null, aliases: [credit risk, market risk, risk modeling, stress testing, VaR] }
+    - { key: fraud-analytics, name: "Fraud analytics", have: null, aliases: [fraud detection, AML] }
+    - { key: fintech-lending, name: "Lending / fintech analytics", have: null, aliases: [underwriting, lending analytics, bank statement analysis] }
+    - { key: quant-backtesting, name: "Backtesting / quant research", have: null, aliases: [backtesting, quantitative analysis, portfolio analytics] }
+  engineering_practices:
+    - { key: git, name: "Git", have: null, aliases: [GitHub, GitLab, Bitbucket, version control] }
+    - { key: docker, name: "Docker", have: null, aliases: [containers] }
+    - { key: kubernetes, name: "Kubernetes", have: null, aliases: [K8s] }
+    - { key: terraform, name: "Terraform", have: null, aliases: [infrastructure as code, IaC] }
+    - { key: ci-cd, name: "CI/CD", have: null, aliases: [continuous integration, CI pipelines] }
+    - { key: testing, name: "Automated testing", have: null, aliases: [pytest, unit testing] }
+    - { key: agile, name: "Agile / Scrum", have: null, aliases: [Agile, Scrum, JIRA, Jira] }
+    - { key: data-engineering, name: "Data engineering", have: null, aliases: [] }
+    - { key: analytics-engineering, name: "Analytics engineering", have: null, aliases: [] }
+    - { key: stakeholder-communication, name: "Stakeholder communication", have: null, aliases: [data storytelling, communication skills, presenting insights] }
+    - { key: team-leadership, name: "Team leadership / mentoring", have: null, aliases: [mentoring, people management, team lead, led a team] }

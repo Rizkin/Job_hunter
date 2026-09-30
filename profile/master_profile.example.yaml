@@ -9,7 +9,7 @@ contact:
   name: TODO
   email: TODO
   phone: TODO
-  location: "Thrissur, Kerala, India"
+  location: "Bangalore, Karnataka, India"
   linkedin: TODO
   github: TODO
 
@@ -53,6 +53,18 @@ work_history:             # order doesn't matter; the renderer sorts by date
       - id: w_draup_b1
         text: "TODO: e.g. Looker and BigQuery work"
         skills: [looker, bigquery]
+  # Same company, two titles (e.g. Analyst then Senior Analyst at Ola): list each
+  # title as its own entry with its own dates, so there is no unexplained gap.
+  - id: w_ola_sr
+    company: ANI Technologies (Ola)
+    title: Senior Analyst
+    start: TODO
+    end: TODO
+    location: TODO
+    bullets:
+      - id: w_ola_sr_b1
+        text: TODO
+        skills: []
   - id: w_ola
     company: ANI Technologies (Ola)
     title: TODO
@@ -66,8 +78,9 @@ work_history:             # order doesn't matter; the renderer sorts by date
 
 projects:                 # work AND personal projects; the tailor picks per JD
   - id: p_digest
-    name: "Market digest pipeline (personal)"
+    name: "Market digest pipeline (shadow project)"
     period: "2026"
+    kind: shadow          # personal | work | coursework | shadow
     bullets:
       - id: p_digest_b1
         text: "TODO: e.g. pipeline summarizing YouTube transcripts and X feeds into a daily digest and an analyst morning brief, running a small local LLM via Ollama"
@@ -85,7 +98,9 @@ skills:                   # level: expert | working | familiar
   - { key: ollama,      name: "Ollama / local LLMs", level: working, evidence: [p_digest_b1] }
   - { key: llm-pipelines, name: "LLM pipelines", level: working, evidence: [p_digest_b1] }
   # TODO: SQL, dbt, Airflow, Spark, Snowflake, Tableau... only what's true,
-  # at the honest level.
+  # at the honest level. Skills you have but can't prove with a bullet go in
+  # profile/skill_catalog.yaml (have: expert|working|familiar): they become
+  # self-attested (skills section and summary only, never inside a bullet).
 
 education:                # protected: copied verbatim
   - institution: "National Institute of Technology, Tiruchirappalli"
@@ -93,4 +108,6 @@ education:                # protected: copied verbatim
     start: 2009
     end: 2013
 
-certifications: []        # { name, issuer, year }
+certifications:           # { name, issuer, year }
+  - { name: "CFA Level II", issuer: "CFA Institute", year: 2020 }
+  - { name: "FRM Part I", issuer: "GARP", year: 2021 }

@@ -1,0 +1,13 @@
+# FAKE PERSONA catalog: self-attested skills (no bullet proves them).
+catalog:
+  warehouses_lakes:
+    - { key: snowflake, name: "Snowflake", have: familiar, aliases: [] }
+  bi_semantic:
+    - { key: power-bi, name: "Power BI", have: working, aliases: [PowerBI, DAX] }
+    - { key: looker, name: "Looker", have: in_profile, aliases: [Google Looker] }
+  orchestration:
+    - { key: dagster, name: "Dagster", have: null, aliases: [] }
+  engineering_practices:
+    - { key: git, name: "Git", have: working, aliases: [GitHub] }
+  languages:
+    - { key: scala, name: "Scala", have: "no", aliases: [] }

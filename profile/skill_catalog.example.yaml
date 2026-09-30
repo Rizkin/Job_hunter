@@ -1,10 +1,27 @@
-# SKILL CATALOG schema. Copy to profile/skill_catalog.yaml.
-# Vocabulary for JD matching and gap reports; NOT the fact bank.
-# have: in_profile | expert | working | familiar | no | null
-#   expert/working/familiar -> merged into master profile as self-attested
-#   (skills section, summary, fit scoring; never inside a bullet unless a
-#   bullet id proves it). no/null -> matching and gap reports only.
+# SKILL CATALOG (your skill bank). Create yours with:  uv run jh skills init
+# That writes profile/skill_catalog.yaml with 160+ analytics / data engineering /
+# data science / BI / GenAI skills, all `have: null`. Then set `have` honestly:
+#
+#   in_profile            -> already in master_profile.yaml, proven by bullets
+#   expert|working|familiar -> SELF-ATTESTED: you have it, no bullet proves it.
+#                            May appear in the skills section, summary and fit
+#                            scoring; NEVER inside a bullet.
+#   no | null             -> vocabulary only (JD matching, gap reports). Never
+#                            appears on a resume.
+#
+# Per JD the tailor picks only skills the JD asks for or clearly implies (max
+# tailor.max_skills). If the JD wants a tool you don't have but you have a close
+# real equivalent (Dagster -> Airflow, Power BI -> Tableau), the equivalent is
+# featured and the gap is recorded on the job; the missing tool is never claimed.
 catalog:
-  <category>:
+  orchestration:
+    - { key: airflow, name: "Apache Airflow", have: in_profile, aliases: [Airflow, Cloud Composer] }
+    - { key: dagster, name: "Dagster", have: null, aliases: [] }
+  bi_semantic:
+    - { key: power-bi, name: "Power BI", have: familiar, aliases: [PowerBI, DAX] }
+  transformation_modeling:
     - { key: dbt, name: "dbt (Core / Cloud)", have: in_profile, aliases: [data build tool] }
-    - { key: dagster, name: "Dagster", have: null }
+  genai_llm:
+    - { key: ai-agents, name: "AI agents", have: working, aliases: [agentic workflows, multi-agent, OpenRig] }
+  languages:
+    - { key: scala, name: "Scala", have: "no", aliases: [] }
