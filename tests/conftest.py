@@ -20,11 +20,16 @@ class NetworkBlocked(RuntimeError):
     pass
 
 
+_ALLOWED_LOCAL_PORTS: set[int] = set()
+
+
 def _is_local(address) -> bool:
+    """Only AF_UNIX sockets and loopback ports a test explicitly opened are allowed."""
     if isinstance(address, str):  # AF_UNIX
         return True
-    host = address[0] if isinstance(address, tuple) else address
-    return host in ("127.0.0.1", "localhost", "::1", "0.0.0.0")
+    if isinstance(address, tuple) and address[0] in ("127.0.0.1", "localhost", "::1"):
+        return address[1] in _ALLOWED_LOCAL_PORTS
+    return False
 
 
 def _guard_connect(self, address):
@@ -45,8 +50,25 @@ def _guard_create_connection(address, *args, **kwargs):
     return _real_create_connection(address, *args, **kwargs)
 
 
+@pytest.fixture
+def allow_local_port():
+    """Opt in to connecting to one loopback port (e.g. a local test server)."""
+    added: list[int] = []
+
+    def allow(port: int) -> None:
+        _ALLOWED_LOCAL_PORTS.add(port)
+        added.append(port)
+
+    yield allow
+    for port in added:
+        _ALLOWED_LOCAL_PORTS.discard(port)
+
+
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch):
+    for var in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy",
+                "all_proxy"):
+        monkeypatch.delenv(var, raising=False)
     monkeypatch.setattr(socket.socket, "connect", _guard_connect)
     monkeypatch.setattr(socket.socket, "connect_ex", _guard_connect_ex)
     monkeypatch.setattr(socket, "create_connection", _guard_create_connection)

@@ -5,7 +5,7 @@ catalog:
   bi_semantic:
     - { key: power-bi, name: "Power BI", have: working, aliases: [PowerBI, DAX] }
     - { key: looker, name: "Looker", have: in_profile, aliases: [Google Looker] }
-    - { key: dashboards, name: "Dashboarding & KPI reporting", have: expert, aliases: [dashboards, dashboarding, reporting] }
+    - { key: dashboards, name: "Dashboarding & KPI reporting", have: expert, aliases: [dashboards, dashboarding] }
   orchestration:
     - { key: dagster, name: "Dagster", have: null, aliases: [] }
   transformation_modeling:

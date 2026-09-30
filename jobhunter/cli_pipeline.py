@@ -266,3 +266,87 @@ def eval_cmd(
     m, path = run(live=live)
     echo(f"precision {m['precision']:.2f}  recall {m['recall']:.2f}  "
          f"(TP {m['tp']} FP {m['fp']} FN {m['fn']} TN {m['tn']})  -> {path}")
+
+
+# ---------------------------------------------------------------- M3/M4 tailoring + verify
+
+
+@app.command("tailor")
+def tailor_cmd(
+    job: int | None = typer.Option(None, "--job", help="Only this job id (any status)."),
+    limit: int = typer.Option(20, "--limit", help="Max 'fit' jobs this run."),
+    no_critic: bool = typer.Option(False, "--no-critic", help="Skip the critic LLM."),
+) -> None:
+    """Tailor resumes for 'fit' jobs: select, reword, render DOCX + PDF, verify, critique."""
+    from jobhunter.context import load_ctx
+    from jobhunter.tailor.pipeline import tailor_pending
+
+    ctx = load_ctx()
+    outcomes = tailor_pending(ctx, job, limit, skip_critic=no_critic)
+    if not outcomes:
+        echo("nothing to tailor (jobs with status 'fit'); run: uv run jh score")
+    for o in outcomes:
+        echo(f"job {o.job_id}: {o.status}  resume v{o.resume_version_id}")
+        if o.docx:
+            echo(f"  docx: {o.docx}")
+        if o.pdf:
+            echo(f"  pdf:  {o.pdf}")
+        for v in o.violations[:5]:
+            echo(f"  ! {v}")
+        if o.critic and o.critic.red_flags:
+            echo(f"  critic: {o.critic.verdict}; " + "; ".join(o.critic.red_flags[:3]))
+
+
+@app.command("verify")
+def verify_cmd(version_id: int = typer.Argument(..., help="resume_versions id")) -> None:
+    """Re-run the deterministic verifier on a saved resume version (DOCX + PDF)."""
+    from pathlib import Path as _P
+
+    from jobhunter.context import load_ctx
+    from jobhunter.tailor.content import TailoredResume
+    from jobhunter.tailor.verify import verify_content, verify_docx, verify_pdf
+
+    ctx = load_ctx()
+    row = ctx.conn.execute("SELECT * FROM resume_versions WHERE id=?", (version_id,)).fetchone()
+    if row is None:
+        raise JHError(f"no resume version {version_id}")
+    content = TailoredResume.from_json(row["content_json"])
+    problems = verify_content(content, ctx.profile, ctx.vocab, ctx.settings.tailor)
+    if row["path"] and _P(row["path"]).exists():
+        problems += verify_docx(_P(row["path"]), content, ctx.raw_profile, ctx.profile, ctx.vocab,
+                                ctx.settings.tailor)
+    if row["pdf_path"] and _P(row["pdf_path"]).exists():
+        problems += verify_pdf(_P(row["pdf_path"]), ctx.settings.tailor)
+    if not problems:
+        echo(f"resume v{version_id}: PASS")
+        return
+    for p in problems:
+        echo(f"FAIL {p}")
+    raise typer.Exit(1)
+
+
+@app.command("resume")
+def resume_show(job_id: int = typer.Argument(...)) -> None:
+    """Show resume versions for a job: files, sha256, verifier and critic results, gaps."""
+    import json
+
+    conn = open_db()
+    rows = conn.execute("SELECT * FROM resume_versions WHERE job_id=? ORDER BY id", (job_id,))
+    found = False
+    for r in rows:
+        found = True
+        echo(f"v{r['id']}  cluster={r['cluster']}  verified={bool(r['verified'])}"
+             f"  review={r['review_status']}  revisions={r['revisions']}")
+        echo(f"  docx {r['path']}\n       sha256 {r['sha256']}")
+        echo(f"  pdf  {r['pdf_path']}\n       sha256 {r['pdf_sha256']}")
+        for v in json.loads(r["violations_json"] or "[]"):
+            echo(f"  ! {v}")
+        if r["critic_json"]:
+            c = json.loads(r["critic_json"])
+            echo(f"  critic {c['verdict']} alignment={c['alignment']} clarity={c['clarity']}"
+                 f" flags={c['red_flags']}")
+        gaps = json.loads(r["content_json"]).get("gaps", {})
+        if gaps.get("missing") or gaps.get("equivalent"):
+            echo(f"  gaps: missing={gaps.get('missing')} featured-instead={gaps.get('equivalent')}")
+    if not found:
+        echo(f"no resume versions for job {job_id}")

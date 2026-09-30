@@ -1,6 +1,6 @@
 # Fit scoring eval
 
-- Generated: 2026-09-30T16:33:53
+- Generated: 2026-09-30T16:44:03
 - Mode: offline (JH_LLM_FAKE: keyword rubric)
 - JDs: 32 (15 labeled fit), fake persona
 - Threshold: 0.6
@@ -54,7 +54,7 @@ Caveat: the labels and the offline keyword rubric were written by the same autho
 | ds-03 | data_scientist | fit | fit | 1.00 | score 1.00 >= threshold 0.6 |
 | da-01 | data_analyst | fit | fit | 0.98 | score 0.98 >= threshold 0.6 |
 | da-02 | data_analyst | no_fit | no_fit | - | dealbreaker: 'unpaid' |
-| da-03 | data_analyst | no_fit | no_fit | 0.20 | keyword pre-score 0.20 < 0.25 (no LLM call) |
+| da-03 | data_analyst | no_fit | no_fit | 0.00 | keyword pre-score 0.00 < 0.25 (no LLM call) |
 | da-04 | data_analyst | fit | fit | 1.00 | score 1.00 >= threshold 0.6 |
 
 Re-run: `uv run jh --fake-llm eval` (offline) or `uv run jh eval --live` (real screen model, counts against your budget).

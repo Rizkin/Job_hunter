@@ -27,9 +27,9 @@ against `rig/agents/reviewer/guidance/role.md`.
 | M0 Scaffold | done |
 | M1 Discovery | done |
 | M2 Fit scoring | done (offline eval: precision 1.00 / recall 1.00 on 32 JDs; live eval pending, see Needs human) |
-| M3 Tailoring | next |
-| M4 Verify + critic | - |
-| M5 Apply | - |
+| M3 Tailoring | done |
+| M4 Verify + critic | done |
+| M5 Apply | next |
 | M6 Tracker + UI | - |
 
 ## Test it now (Windows PowerShell, in the repo folder)
@@ -68,6 +68,20 @@ uv run jh budget
 ```
 Tests: `uv run pytest -q tests\fit`
 
+### M3 + M4 tailoring and verification (PowerShell)
+Needs `profile\base_resume.docx` and LibreOffice for the PDF.
+```powershell
+uv run jh --fake-llm score                    # get some 'fit' jobs first
+uv run jh --fake-llm tailor --limit 3         # offline: original wording, verified, PDF
+uv run jh resume 1                            # files, sha256, verifier + critic, gaps
+uv run jh verify 1                            # re-check a saved version
+uv run jh tailor --job 1                      # real tailor + critic models
+ii output                                     # open the output folder in Explorer
+```
+Tests: `uv run pytest -q tests\tailor tests\critic` (the real-LibreOffice PDF round-trip
+test runs on your laptop; the cloud container has no LibreOffice Writer, so it is skipped
+there and a hand-built PDF is used instead).
+
 ## Known limits
 - Stack notes: none changed from CONVENTIONS.md.
 - `jh doctor` exits 0 even when files are missing (it is a report).
@@ -82,5 +96,12 @@ Tests: `uv run pytest -q tests\fit`
   `fit.min_keyword_score` (0.25) are archived without an LLM call (cheap by design). If
   a JD uses words outside the skill bank, it can be under-scored; add aliases to
   `profile/skill_catalog.yaml`.
+- Anti-stuffing is strict: with the skills section counting once, each JD tool can be
+  named in only one more place (summary or one bullet). Strong bullets cut only by this
+  limit are sent to the tailor model to be reworded without naming the tool, then
+  re-verified. Offline (`--fake-llm`) they stay cut, so offline resumes are shorter.
+- Rewording checks are about facts (tools, numbers, ids). A reworded claim like "led"
+  vs "helped" is judged by the critic, not by code.
+- M3 and M4 were built and committed together (the verifier gates the tailor output).
 - Keyword repeat counting (anti-stuffing) uses the skill vocabulary, so a JD
   keyword that is not in any catalog is not counted.

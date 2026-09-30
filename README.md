@@ -94,7 +94,27 @@ only), `--fake-llm` (offline).
 | `jh score [--job ID] [--limit N] [--rescore]` | Prefilter (location/visa, years, dealbreakers, blocked companies, salary), keyword pre-score, then the cheap screen model. Below `fit_threshold` -> archived with reasons. |
 | `jh eval [--live]` | Precision/recall of fit scoring on `evals/jds.yaml` (fake persona) -> `evals/REPORT.md`. |
 
+| `jh tailor [--job ID] [--limit N] [--no-critic]` | For 'fit' jobs: pick facts, reword (per cluster, cached), render your DOCX + PDF, verify, critique (different provider, up to 2 revisions). Output in `output\<job>-<company>\`. |
+| `jh resume <job-id>` | Resume versions: files, sha256, verifier result, critic result, skill gaps. |
+| `jh verify <version-id>` | Re-run the deterministic verifier on a saved resume. |
+
 More commands arrive with each milestone; see `STATUS.md`.
+
+### How your resume template is used
+`profile\base_resume.docx` is your own resume. The tailor finds its section headings
+(Summary, Experience, Projects, Skills, Education, Certifications and common variants),
+replaces what's under each with tailored content, and copies the formatting of the first
+paragraphs it finds there (role line, bullet, plain line). Everything above the first
+heading (your name and contact line) stays exactly as you wrote it. Role lines follow
+`tailor.role_format` (default `{title}, {company} | {start} - {end}`, dates like `Mar 2021`).
+
+### What the verifier rejects (always, no LLM)
+Invented tools or numbers; a tool in a bullet that the source bullet doesn't prove;
+`familiar` or self-attested skills inside bullets; bullets moved between roles; unknown
+ids; changed titles, companies, dates, education or contact; dates not in your profile;
+hidden, white or tiny text; more than `tailor.max_skills` skills or 5 skill lines; skills
+the JD doesn't ask for; any JD keyword more than `tailor.max_keyword_repeats` times;
+claiming a JD tool you don't have; PDF over `tailor.max_pages` or unreadable.
 
 ### Gmail (optional)
 1. Google Cloud Console: create a project, enable the Gmail API, create an OAuth client

@@ -91,7 +91,7 @@ skills:
   - { key: excel, name: "Excel", level: expert, evidence: [w_contoso_b1] }
   - { key: ab-testing, name: "A/B testing", level: working, evidence: [w_contoso_b2] }
   - { key: statistics, name: "Statistics", level: working, evidence: [w_contoso_b2] }
-  - { key: tableau, name: "Tableau", level: familiar, evidence: [w_contoso_sr_b1] }
+  - { key: tableau, name: "Tableau", level: working, evidence: [w_contoso_sr_b1] }
   - { key: ollama, name: "Ollama", level: working, evidence: [p_digest_b1] }
   - { key: llm-pipelines, name: "LLM pipelines", level: working, evidence: [p_digest_b1] }
 

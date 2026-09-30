@@ -315,6 +315,10 @@ class TailorSettings(Loose):
     max_pages: int = 2
     max_bullets_per_role: int = 5
     max_projects: int = 2
+    max_summary_facts: int = 2
+    role_format: str = "{title}, {company} | {start} - {end}"
+    date_format: str = "%b %Y"
+    max_critic_revisions: int = 2
 
 
 class ApplySettings(Loose):

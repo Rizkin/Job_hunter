@@ -83,6 +83,13 @@ def test_httpx_real_request_is_blocked():
 
     with pytest.raises(Exception):  # noqa: B017 - any failure is fine, success is not
         httpx.get("https://example.com", timeout=2)
+    with pytest.raises(Exception):  # noqa: B017 - even through a proxy on localhost
+        httpx.get("https://example.com", timeout=2, proxy="http://127.0.0.1:3128")
+
+
+def test_loopback_blocked_unless_opted_in():
+    with pytest.raises(RuntimeError, match="network"):
+        socket.create_connection(("127.0.0.1", 9), timeout=1)
 
 
 def test_conftest_blocks_network_for_every_test():

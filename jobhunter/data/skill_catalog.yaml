@@ -134,7 +134,7 @@ catalog:
     - { key: semantic-layer, name: "Semantic layer", have: null, aliases: [dbt Semantic Layer, MetricFlow, Cube, metrics layer] }
     - { key: embedded-analytics, name: "Embedded analytics", have: null, aliases: [SSO embedding, embedded dashboards] }
     - { key: reverse-etl, name: "Reverse ETL", have: null, aliases: [Hightouch, Census] }
-    - { key: dashboards, name: "Dashboarding & KPI reporting", have: null, aliases: [dashboards, dashboarding, KPI reporting, reporting] }
+    - { key: dashboards, name: "Dashboarding & KPI reporting", have: null, aliases: [dashboards, dashboarding, KPI reporting, KPI dashboards] }
     - { key: self-serve-bi, name: "Self-serve BI", have: null, aliases: [self-service BI, self-serve analytics] }
   analytics_methods:
     - { key: statistics, name: "Statistics", have: null, aliases: [statistical analysis, hypothesis testing, regression analysis, inferential statistics] }
