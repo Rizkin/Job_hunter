@@ -98,7 +98,7 @@ def add_human_item(
             "INSERT INTO human_queue(job_id, reason, detail) VALUES (?,?,?)",
             (job_id, reason, detail),
         )
-    log.info("human queue: %s", reason, extra={"data": {"job_id": job_id, "detail": detail}})
+    log.debug("human queue: %s", reason, extra={"data": {"job_id": job_id, "detail": detail}})
     record_event(conn, kind="human_queue", job_id=job_id, outcome=reason, detail={"detail": detail})
     return int(cur.lastrowid or 0)
 

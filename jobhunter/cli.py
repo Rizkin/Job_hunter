@@ -274,28 +274,44 @@ def skills_list(
 from jobhunter import cli_pipeline  # noqa: E402,F401  (registers discovery/fit/tailor/... commands)
 
 
+def _exc_types() -> tuple[tuple[type, ...], tuple[type, ...], tuple[type, ...]]:
+    """Exit / Abort / usage-error classes from click and typer's vendored click (if any)."""
+    exits: list[type] = [click.exceptions.Exit, typer.Exit]
+    aborts: list[type] = [click.exceptions.Abort, typer.Abort]
+    usage: list[type] = [click.ClickException]
+    try:
+        from typer._click import exceptions as tclick  # typer >= 0.20 vendors click
+
+        exits.append(getattr(tclick, "Exit", typer.Exit))
+        aborts.append(getattr(tclick, "Abort", typer.Abort))
+        usage.append(tclick.ClickException)
+    except ImportError:
+        pass
+    return tuple(exits), tuple(aborts), tuple(usage)
+
+
 def main() -> None:
     """Entry point: one clear line on errors, full traceback in the log file."""
     jhlog.setup_logging(command=" ".join(a for a in sys.argv[1:] if not a.startswith("-"))[:80])
+    exits, aborts, usage = _exc_types()
     try:
         app(standalone_mode=False)
-    except click.exceptions.Exit as exc:
-        sys.exit(exc.exit_code)
-    except click.exceptions.Abort:
+    except exits as exc:
+        sys.exit(getattr(exc, "exit_code", 0))
+    except aborts:
         echo("aborted")
         sys.exit(130)
-    except click.ClickException as exc:
+    except usage as exc:
         exc.show()
-        sys.exit(exc.exit_code)
+        sys.exit(getattr(exc, "exit_code", 2))
     except JHError as exc:
-        log.error("%s", exc, exc_info=True)
+        log.error("%s", exc, exc_info=True, extra={"console": False})
         typer.echo(f"error: {exc}", err=True)
         typer.echo(f"  (log: {jhlog.current_log_file()}  run_id: {jhlog.run_id()})", err=True)
         sys.exit(2)
     except Exception as exc:  # noqa: BLE001
-        log.critical("unexpected error: %s", exc, exc_info=True)
+        log.critical("unexpected error: %s", exc, exc_info=True, extra={"console": False})
         typer.echo(f"error: {type(exc).__name__}: {jhlog.redact(str(exc))}", err=True)
         typer.echo(f"  full traceback in {jhlog.current_log_file()}  (run_id: {jhlog.run_id()});"
                    f" see: uv run jh logs show --run {jhlog.run_id()}", err=True)
         sys.exit(1)
-

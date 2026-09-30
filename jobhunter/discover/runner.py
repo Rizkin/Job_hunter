@@ -155,11 +155,10 @@ def add_paste(conn: sqlite3.Connection, text: str, company: str, title: str,
     if portal:
         job.portal, job.url, job.external_id = portal
     with stage("discover", conn=conn, source="paste") as st:
-        job_id, created = upsert_job(conn, job)
-        if not created:
-            from jobhunter.discover.store import set_description
+        from jobhunter.discover.store import set_description
 
-            set_description(conn, job_id, text)
+        job_id, created = upsert_job(conn, job)
+        set_description(conn, job_id, text)  # a pasted JD always counts, however short
         st.set("ok", job_id=job_id, created=created)
     return job_id, created
 

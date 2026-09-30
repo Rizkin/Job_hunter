@@ -480,3 +480,71 @@ def assist_next(
     note = typer.prompt("Note (optional)", default="")
     assist.record_outcome(conn, item, choice.strip().lower(), note)
     echo(f"recorded: {choice}")
+
+
+# ---------------------------------------------------------------- M6 tracker + UI
+
+
+def _settings_or_none():
+    from jobhunter.config import ConfigInvalid, ConfigMissing, load_settings
+
+    try:
+        return load_settings()
+    except (ConfigMissing, ConfigInvalid):
+        return None
+
+
+@app.command("status")
+def status_cmd() -> None:
+    """Jobs by status, applications by channel/mode, human queue, budget, top skill gaps."""
+    from jobhunter.ui.report import status_text
+
+    echo(status_text(open_db(), _settings_or_none()))
+
+
+@app.command("export")
+def export_cmd(
+    csv_path: Path = typer.Option(Path("reports/jobs.csv"), "--csv", help="Output CSV path."),
+) -> None:
+    """Export every job with its latest application and resume version (sha256) to CSV."""
+    from jobhunter.ui.report import export_csv
+
+    n = export_csv(open_db(), csv_path)
+    echo(f"wrote {n} rows to {csv_path}")
+
+
+@app.command("digest")
+def digest_cmd(day: str | None = typer.Option(None, "--date", help="YYYY-MM-DD (default today)")
+               ) -> None:
+    """Write the daily digest to reports/digest-YYYY-MM-DD.md."""
+    import datetime as _dt
+
+    from jobhunter.ui.report import digest
+
+    when = _dt.date.fromisoformat(day) if day else None
+    path = digest(open_db(), _settings_or_none(), when)
+    echo(f"digest: {path}")
+
+
+@app.command("ui")
+def ui_cmd(
+    port: int = typer.Option(8765, "--port"),
+    no_open: bool = typer.Option(False, "--no-open", help="Don't open the browser."),
+) -> None:
+    """Local review UI at http://127.0.0.1:8765 (Ctrl+C to stop)."""
+    import webbrowser
+
+    from jobhunter.ui.web import serve
+
+    open_db().close()  # create / migrate first
+    server = serve(port)
+    url = f"http://127.0.0.1:{server.server_address[1]}/"
+    echo(f"job-hunter UI: {url}  (Ctrl+C to stop)")
+    if not no_open:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        echo("stopped")
+    finally:
+        server.server_close()

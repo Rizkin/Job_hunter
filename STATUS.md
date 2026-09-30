@@ -20,6 +20,14 @@ against `rig/agents/reviewer/guidance/role.md`.
    `evals\REPORT.md`. Offline numbers are optimistic (same author wrote labels and scorer).
 4. Set real model ids in `config/settings.yaml` (`REPLACE`), keeping tailor and
    critic on different providers.
+5. Install LibreOffice **with Writer** (PDF resumes) and `uv run playwright install
+   chromium`; `uv run jh doctor` checks both. The cloud container had no Writer, so the
+   real PDF round-trip test was skipped here; it runs in your `uv run pytest -q`.
+6. First real applications: keep every adapter in `dry_run`, run `uv run jh apply run
+   --job <id>` on a few real Greenhouse / Lever / Ashby jobs and look at the screenshots
+   before you ever switch one to `supervised`. The adapters were only tested on local
+   replicas. Set `consent_to_privacy_policies: true` in answers.yaml if you want consent
+   boxes ticked.
 
 ## Milestones
 | | Status |
@@ -30,7 +38,7 @@ against `rig/agents/reviewer/guidance/role.md`.
 | M3 Tailoring | done |
 | M4 Verify + critic | done |
 | M5 Apply | done (dry_run default; tested only against local HTML replicas) |
-| M6 Tracker + UI | next |
+| M6 Tracker + UI | done (stdlib web UI instead of Datasette, see Known limits) |
 
 ## Test it now (Windows PowerShell, in the repo folder)
 ```powershell
@@ -95,8 +103,32 @@ uv run jh assist next                         # portal jobs: opens your browser,
 Tests: `uv run pytest -q tests\test_m5_apply.py tests\test_m5_assist.py` (headless
 Chromium on local replicas in `tests\fixtures\forms`, no network).
 
+### M6 tracker and UI (PowerShell)
+```powershell
+uv run jh status
+uv run jh export --csv reports\jobs.csv; ii reports\jobs.csv
+uv run jh digest; ii reports
+uv run jh ui                                  # http://127.0.0.1:8765
+```
+Tests: `uv run pytest -q tests\test_m6_tracker.py`
+
+### Whole pipeline offline, zero spend (PowerShell)
+```powershell
+uv run jh --fake-llm discover import-mail tests\fixtures\mail
+Get-Content jd.txt | uv run jh --fake-llm add --paste --company Acme --title "Analytics Engineer" --location Bangalore
+uv run jh --fake-llm score; uv run jh --fake-llm tailor; uv run jh ui
+```
+
 ## Known limits
-- Stack notes: none changed from CONVENTIONS.md.
+- Stack notes: as CONVENTIONS.md, except the review UI is a small stdlib HTTP server
+  (`jobhunter/ui/web.py`, 127.0.0.1 only) instead of Datasette: Datasette is read-only
+  by default and the review queue needs approve / reject / edit with re-verification.
+  No new dependency.
+- Tests use the machine's Chromium via `JH_CHROMIUM_PATH` when Playwright's pinned build
+  isn't installed (the cloud container had an older one). On your laptop,
+  `uv run playwright install chromium` is enough.
+- `apply.require_resume_approval: false` by default: verified + critic-passed resumes are
+  used without a UI approval; rejected ones never. Set it to true to require approval.
 - `jh doctor` exits 0 even when files are missing (it is a report).
 - Alert-email parsing is heuristic (title = link text, then company / location from the
   next text lines). Real alert layouts change; if a portal's emails parse badly, save one

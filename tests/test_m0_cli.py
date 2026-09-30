@@ -56,3 +56,21 @@ def test_main_prints_one_line_error(tmp_path):
     assert proc.returncode == 2
     assert "Missing config/settings.yaml" in proc.stderr
     assert "run_id" in proc.stderr
+
+
+def test_main_usage_error_is_short(tmp_path):
+    code = "import sys; sys.argv=['jh','budget','--nope']; from jobhunter.cli import main; main()"
+    env = {**os.environ, "JH_HOME": str(tmp_path)}
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env,
+                          timeout=60)
+    assert proc.returncode == 2
+    assert "No such option" in proc.stderr and "Traceback" not in proc.stderr
+    assert proc.stderr.count("Missing") == 0
+
+
+def test_main_error_printed_once(tmp_path):
+    code = "import sys; sys.argv=['jh','budget']; from jobhunter.cli import main; main()"
+    env = {**os.environ, "JH_HOME": str(tmp_path)}
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env,
+                          timeout=60)
+    assert proc.stderr.count("Missing config/settings.yaml") == 1

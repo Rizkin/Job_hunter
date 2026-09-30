@@ -64,6 +64,20 @@ Add `--fake-llm` before the command (`uv run jh --fake-llm score`), or set
 Every LLM step returns a deterministic canned answer, so you can run the
 whole pipeline locally for free.
 
+## A normal day (PowerShell)
+
+```powershell
+uv run jh discover companies                  # company boards
+uv run jh discover gmail --days 1             # or: jh discover import-mail <folder>
+uv run jh queue                               # paste JDs for portal jobs: jh jd set <id>
+uv run jh score                               # prefilter + cheap screen
+uv run jh tailor --limit 50                   # resumes (+ critic), cached per cluster
+uv run jh ui                                  # review, approve / reject / edit
+uv run jh apply next --limit 20               # company forms (mode per adapter)
+uv run jh assist next                         # portal jobs: you click
+uv run jh digest; uv run jh budget
+```
+
 ## Commands
 
 Global options go before the command: `-v` (debug on console), `-q` (warnings
@@ -79,7 +93,6 @@ only), `--fake-llm` (offline).
 | `jh logs show --run <id> \| --job <id>` | All log lines of one run or one job. |
 | `jh skills init [--merge]` | Write your skill bank `profile/skill_catalog.yaml` from the built-in catalog. |
 | `jh skills list [--all]` | Skills the tailor may use: level, proven by which bullet, or self-attested. |
-
 | `jh companies add <careers-url> [--name X]` | Detect Greenhouse / Lever / Ashby and the board token; add to `config/companies.yaml`. |
 | `jh companies list` | Show the watchlist. |
 | `jh discover companies [--company X]` | Pull all postings from the watchlist boards (public JSON APIs). |
@@ -90,21 +103,21 @@ only), `--fake-llm` (offline).
 | `jh jd set <job-id> [--file jd.txt]` | Give a `needs_jd` job its JD. |
 | `jh jobs list [--status S]` / `jh jobs show <id>` | Browse jobs, sources, scores. |
 | `jh queue [--all]` / `jh queue done <id>` | Human queue (needs JD, captcha, low-confidence answers...). |
-
 | `jh score [--job ID] [--limit N] [--rescore]` | Prefilter (location/visa, years, dealbreakers, blocked companies, salary), keyword pre-score, then the cheap screen model. Below `fit_threshold` -> archived with reasons. |
 | `jh eval [--live]` | Precision/recall of fit scoring on `evals/jds.yaml` (fake persona) -> `evals/REPORT.md`. |
-
 | `jh tailor [--job ID] [--limit N] [--no-critic]` | For 'fit' jobs: pick facts, reword (per cluster, cached), render your DOCX + PDF, verify, critique (different provider, up to 2 revisions). Output in `output\<job>-<company>\`. |
 | `jh resume <job-id>` | Resume versions: files, sha256, verifier result, critic result, skill gaps. |
 | `jh verify <version-id>` | Re-run the deterministic verifier on a saved resume. |
-
 | `jh apply mode [adapter mode]` | Show modes and clean-approval streaks; set `dry_run` / `supervised` (only you can; `auto` is earned). |
 | `jh apply run --job ID [--dry-run]` | Open the company form in a visible browser, fill it, screenshot every step, trace zip. dry_run never submits; supervised asks you; auto submits. |
 | `jh apply next [--limit 5] [--dry-run]` | Same for the next ready company-form jobs. |
 | `jh apply demote <adapter>` | Report a bad auto submission: back to supervised. |
 | `jh assist next [--portal linkedin] [--no-open]` | Portal job: opens it in your own browser, shows resume paths and answers, records what you did. |
+| `jh status` | Jobs by status, applications by channel / mode, human queue, budget, top skill gaps. |
+| `jh export [--csv reports\jobs.csv]` | Every job with its latest application and resume version (paths + sha256), Excel-friendly CSV. |
+| `jh digest [--date YYYY-MM-DD]` | Daily digest -> `reports\digest-YYYY-MM-DD.md`. |
+| `jh ui [--port 8765] [--no-open]` | Local web UI at http://127.0.0.1:8765: review queue (approve / reject / edit), job + JD + resume diff, human queue, budgets, applications by portal and resume version. |
 
-More commands arrive with each milestone; see `STATUS.md`.
 
 ### The trust ladder (company forms only)
 1. Every adapter starts in **dry_run**: fills everything and screenshots, never submits.

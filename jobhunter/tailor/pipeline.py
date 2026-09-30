@@ -67,8 +67,10 @@ def _cluster_variant(ctx: Ctx, content: TailoredResume, title: str, job_id: int)
                 (content.cluster, json.dumps(cached), ctx.settings.models["tailor"].model
                  if "tailor" in ctx.settings.models else None),
             )
-        log.info("cluster %s: %d bullet(s) reworded (%d reused)", content.cluster, len(new),
-                 len(content.all_bullets()) - len(missing))
+        originals = ctx.profile.bullet_map()
+        changed = sum(1 for bid, text in new.items() if text != originals[bid].text)
+        log.info("cluster %s: %d new bullet(s), %d reworded, %d reused from cache",
+                 content.cluster, len(missing), changed, len(content.all_bullets()) - len(missing))
     else:
         log.info("cluster %s: reused cached variant", content.cluster)
     return cached

@@ -29,6 +29,8 @@ apply:
   promote_after_clean_approvals: 25
   demote_on_any_error_or_edit: true
   min_seconds_between_submissions_per_domain: 60
+  answer_confidence_threshold: 0.7   # LLM-drafted answers below this go to the human queue
+  require_resume_approval: false     # true: only resumes you approved in `jh ui` are used
 
 discovery:
   companies_file: config/companies.yaml

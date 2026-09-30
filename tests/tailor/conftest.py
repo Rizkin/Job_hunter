@@ -1,12 +1,8 @@
 from __future__ import annotations
 
-import pytest
-
-from jobhunter.context import load_ctx
 from jobhunter.discover import JobPosting
 from jobhunter.discover.store import upsert_job
 from jobhunter.llm import LLMResult
-from tests.pdfhelper import fake_to_pdf
 
 AE_JD = """Senior Analytics Engineer
 Requirements
@@ -17,16 +13,6 @@ Requirements
 Nice to have
 - Python, Snowflake
 """
-
-
-@pytest.fixture
-def ctx(persona_home, monkeypatch):
-    import jobhunter.tailor.pipeline as pipeline
-
-    monkeypatch.setattr(pipeline, "to_pdf", fake_to_pdf)
-    c = load_ctx()
-    yield c
-    c.conn.close()
 
 
 def add_job(ctx, title="Senior Analytics Engineer", company="Acme", jd=AE_JD * 2):

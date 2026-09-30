@@ -45,9 +45,11 @@ class ApplyOutcome:
     fill: FillResult | None = None
 
 
-def latest_ready_resume(conn: sqlite3.Connection, job_id: int) -> sqlite3.Row | None:
+def latest_ready_resume(conn: sqlite3.Connection, job_id: int,
+                        require_approval: bool = False) -> sqlite3.Row | None:
+    review = "review_status='approved'" if require_approval else "review_status!='rejected'"
     return conn.execute(
-        "SELECT * FROM resume_versions WHERE job_id=? AND verified=1 AND review_status!='rejected'"
+        f"SELECT * FROM resume_versions WHERE job_id=? AND verified=1 AND {review}"
         " ORDER BY id DESC LIMIT 1", (job_id,)).fetchone()
 
 
@@ -119,9 +121,11 @@ def apply_job(ctx: Ctx, job: sqlite3.Row, answers: Answers, *, approve_fn: Appro
     adapter = job["ats"]
     if adapter not in ADAPTERS:
         raise JHError(f"job {job_id} has no supported company form (use: uv run jh assist next)")
-    resume = latest_ready_resume(conn, job_id)
+    resume = latest_ready_resume(conn, job_id, settings.require_resume_approval)
     if resume is None:
-        raise JHError(f"job {job_id} has no verified resume yet (run: uv run jh tailor --job {job_id})")
+        hint = "approve it in: uv run jh ui" if settings.require_resume_approval else \
+            f"run: uv run jh tailor --job {job_id}"
+        raise JHError(f"job {job_id} has no usable verified resume ({hint})")
     mode = "dry_run" if force_dry_run else trust.get_mode(conn, adapter, settings)
     spec = ADAPTERS[adapter]
     url = job["apply_url"] or job["canonical_url"]

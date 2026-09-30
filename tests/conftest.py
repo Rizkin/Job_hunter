@@ -127,3 +127,16 @@ def conn(persona_home):
     c = db.connect()
     yield c
     c.close()
+
+
+@pytest.fixture
+def ctx(persona_home, monkeypatch):
+    """Pipeline context for the fake persona; PDF conversion replaced by a text PDF."""
+    import jobhunter.tailor.pipeline as pipeline
+    from jobhunter.context import load_ctx
+    from tests.pdfhelper import fake_to_pdf
+
+    monkeypatch.setattr(pipeline, "to_pdf", fake_to_pdf)
+    c = load_ctx()
+    yield c
+    c.conn.close()

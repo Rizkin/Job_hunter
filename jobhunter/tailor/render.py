@@ -180,7 +180,12 @@ def to_pdf(docx_path: Path, soffice_override: str | None = None, timeout: int = 
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
     pdf = docx_path.with_suffix(".pdf")
     if proc.returncode != 0 or not pdf.exists():
-        raise JHError(f"PDF conversion failed ({proc.returncode}): {proc.stderr.strip()[:300]}")
+        detail = " ".join(line for line in proc.stderr.splitlines() if "javaldx" not in line)
+        hint = ""
+        if "could not be loaded" in proc.stderr:
+            hint = (" LibreOffice's Writer component seems missing (Linux/WSL: sudo apt install"
+                    " libreoffice-writer; Windows: reinstall LibreOffice with Writer).")
+        raise JHError(f"PDF conversion failed: {detail.strip()[:200]}.{hint}")
     return pdf
 
 

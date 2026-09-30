@@ -330,6 +330,8 @@ class ApplySettings(Loose):
     demote_on_any_error_or_edit: bool = True
     min_seconds_between_submissions_per_domain: int = 60
     answer_confidence_threshold: float = 0.7
+    # true: only resumes you approved in `jh ui` (Review) are used for applications
+    require_resume_approval: bool = False
 
 
 class FitSettings(Loose):

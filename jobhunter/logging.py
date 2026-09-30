@@ -118,6 +118,13 @@ class RedactionFilter(logging.Filter):
         return True
 
 
+class FileOnlyFilter(logging.Filter):
+    """Records logged with extra={"console": False} go to the file sink only."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return getattr(record, "console", True)
+
+
 class ContextFilter(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
         record.run_id = _run["run_id"]
@@ -256,6 +263,7 @@ def setup_logging(
         console_handler = logging.StreamHandler()
         console_handler.setLevel(resolve_level(verbose, quiet))
         console_handler.setFormatter(ConsoleFormatter())
+        console_handler.addFilter(FileOnlyFilter())
         console_handler.addFilter(ContextFilter())
         console_handler.addFilter(RedactionFilter())
         logger.addHandler(console_handler)
