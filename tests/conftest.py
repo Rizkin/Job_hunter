@@ -154,3 +154,31 @@ def ctx(persona_home, monkeypatch):
     c = load_ctx()
     yield c
     c.conn.close()
+
+
+_BROWSER_OK: bool | None = None
+
+
+def _browser_available() -> bool:
+    global _BROWSER_OK
+    if _BROWSER_OK is None:
+        import os
+
+        override = os.environ.get("JH_CHROMIUM_PATH") or CHROMIUM
+        if override:
+            _BROWSER_OK = Path(override).exists()
+        else:
+            try:
+                from playwright.sync_api import sync_playwright
+
+                with sync_playwright() as p:
+                    _BROWSER_OK = Path(p.chromium.executable_path).exists()
+            except Exception:  # noqa: BLE001
+                _BROWSER_OK = False
+    return _BROWSER_OK
+
+
+@pytest.fixture(autouse=True)
+def _skip_browser_tests_without_chromium(request, no_network):
+    if request.node.get_closest_marker("browser") and not _browser_available():
+        pytest.skip("Chromium for Playwright not installed: uv run playwright install chromium")
