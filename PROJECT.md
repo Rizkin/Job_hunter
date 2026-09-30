@@ -50,7 +50,11 @@ API budget, and without putting the user's portal accounts at risk.
 - `jobhunter/llm/`: provider-agnostic client with a cost ledger and hard
   per-provider budget stop; `jh budget` shows spend and remaining.
 - `tests/test_guards.py`. `make check`.
-- Acceptance: `make check` green; loading the example files validates.
+- Logging per CONVENTIONS.md ("Logging and debugging"): `jobhunter/logging.py`,
+  `jh logs`, `jh doctor`, `JH_LLM_FAKE=1` offline mode, redaction test.
+- Runs natively on Windows PowerShell and on Linux/WSL.
+- Acceptance: `make check` green; loading the example files validates;
+  `jh doctor` runs on a machine with no config and explains what's missing.
 
 ### M1 — Discovery (build-owner)
 - Company career pages via public job-board APIs: Greenhouse, Lever, Ashby
@@ -133,5 +137,5 @@ application on average through cluster reuse. `jh budget` must show projected
 days remaining at the current rate.
 
 ## Definition of done
-All milestones accepted by qa-reviewer; `make check` green; README explains
+All milestones pass self-review against the reviewer checklist; `make check` green; README explains
 setup and every command; STATUS.md lists known limits.

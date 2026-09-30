@@ -1,0 +1,34 @@
+# job-hunter: build instructions for Claude Code
+
+This repo is built by Claude Code (cloud sessions), not by the OpenRig team.
+`rig.yaml`, `rig/agents/` and `README-OPENRIG.md` are kept for reference only.
+
+## Read first
+- `PROJECT.md`: the app spec, milestones M0-M6 with acceptance criteria.
+- `CONVENTIONS.md`: stack, layout, tests, guard tests, logging.
+- `rig/CULTURE.md`: hard boundaries. They apply to you exactly as written
+  (dry-run only, no invented resume facts, no portal automation, no captcha
+  or stealth, budget caps, never read real profile files or `Resumes/`).
+
+## How to work
+- One milestone at a time, in order M0 → M6 (M1/M2 may interleave).
+- Tests first; `make check` (pytest + ruff) must be green before each commit.
+- No network in tests. Use the fake persona in `tests/fixtures/persona/`.
+- Real `profile/*.yaml`, `config/settings.yaml`, `.env` do not exist in the
+  cloud; they live on the user's laptop. Code must load them at runtime and
+  fail with a clear message naming the missing file and its example twin.
+- Commit per milestone with a clear message; push the branch so the user can
+  pull and test locally after each milestone.
+- Keep `STATUS.md` current: milestone status, what the user can test now
+  (exact commands for Windows PowerShell), known limits, and a "Needs human"
+  section at the top.
+- Act as your own reviewer before each commit: re-run checks, re-read the
+  diff against the reviewer checklist in `rig/agents/reviewer/guidance/role.md`.
+
+## The user runs and tests on their own laptop
+Windows 11, PowerShell, plus WSL2 Ubuntu. The app must run natively on
+Windows AND on Linux/WSL: use `pathlib`, no shell-specific commands, detect
+LibreOffice (`soffice`/`soffice.exe`, overridable in settings). README must
+give copy-paste setup and test steps for Windows PowerShell first. Windows
+has no `make`: document the plain `uv run pytest -q; uv run ruff check .`
+equivalent next to every `make` target.
