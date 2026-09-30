@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 import socket
+import threading
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,18 @@ class NetworkBlocked(RuntimeError):
 
 
 _ALLOWED_LOCAL_PORTS: set[int] = set()
+_real_socketpair = socket.socketpair
+_in_socketpair = threading.local()
+
+
+def _guard_socketpair(*args, **kwargs):
+    """Windows builds socketpair() from a loopback TCP connect (asyncio's self-pipe, used
+    by Playwright). It never leaves the machine, so it is allowed."""
+    _in_socketpair.active = True
+    try:
+        return _real_socketpair(*args, **kwargs)
+    finally:
+        _in_socketpair.active = False
 
 
 def _is_local(address) -> bool:
@@ -28,7 +41,7 @@ def _is_local(address) -> bool:
     if isinstance(address, str):  # AF_UNIX
         return True
     if isinstance(address, tuple) and address[0] in ("127.0.0.1", "localhost", "::1"):
-        return address[1] in _ALLOWED_LOCAL_PORTS
+        return address[1] in _ALLOWED_LOCAL_PORTS or getattr(_in_socketpair, "active", False)
     return False
 
 
@@ -72,6 +85,7 @@ def no_network(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", _guard_connect)
     monkeypatch.setattr(socket.socket, "connect_ex", _guard_connect_ex)
     monkeypatch.setattr(socket, "create_connection", _guard_create_connection)
+    monkeypatch.setattr(socket, "socketpair", _guard_socketpair)
     yield
 
 

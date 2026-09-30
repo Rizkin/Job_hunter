@@ -101,3 +101,31 @@ def test_default_apply_mode_is_dry_run():
     from jobhunter.models import ApplySettings
 
     assert ApplySettings().default_mode == "dry_run"
+
+
+def test_windows_style_socketpair_allowed_but_not_other_loopback():
+    """Simulate Windows: socketpair() via a loopback TCP connect must work (asyncio needs
+    it); a plain loopback connect outside socketpair must still be blocked."""
+    a, b = socket.socketpair()
+    a.close()
+    b.close()
+    from tests import conftest
+
+    srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(1)
+    port = srv.getsockname()[1]
+    try:
+        conftest._in_socketpair.active = True
+        c = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        c.connect(("127.0.0.1", port))
+        c.close()
+    finally:
+        conftest._in_socketpair.active = False
+    c = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        with pytest.raises(RuntimeError, match="network"):
+            c.connect(("127.0.0.1", port))
+    finally:
+        c.close()
+        srv.close()
