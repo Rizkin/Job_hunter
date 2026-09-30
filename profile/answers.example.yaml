@@ -14,6 +14,7 @@ demographics:             # optional form fields
   gender: prefer_not_to_say
   disability: prefer_not_to_say
 how_did_you_hear: "Company careers page"
+consent_to_privacy_policies: false   # true = tick privacy/consent boxes on company forms
 standard_answers:         # null = let the bot draft from the JD (flagged for review)
   why_this_role: null
   why_leaving_current_role: "Took a planned break for family reasons and a sabbatical; ready to return full time."

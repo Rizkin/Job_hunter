@@ -98,7 +98,32 @@ only), `--fake-llm` (offline).
 | `jh resume <job-id>` | Resume versions: files, sha256, verifier result, critic result, skill gaps. |
 | `jh verify <version-id>` | Re-run the deterministic verifier on a saved resume. |
 
+| `jh apply mode [adapter mode]` | Show modes and clean-approval streaks; set `dry_run` / `supervised` (only you can; `auto` is earned). |
+| `jh apply run --job ID [--dry-run]` | Open the company form in a visible browser, fill it, screenshot every step, trace zip. dry_run never submits; supervised asks you; auto submits. |
+| `jh apply next [--limit 5] [--dry-run]` | Same for the next ready company-form jobs. |
+| `jh apply demote <adapter>` | Report a bad auto submission: back to supervised. |
+| `jh assist next [--portal linkedin] [--no-open]` | Portal job: opens it in your own browser, shows resume paths and answers, records what you did. |
+
 More commands arrive with each milestone; see `STATUS.md`.
+
+### The trust ladder (company forms only)
+1. Every adapter starts in **dry_run**: fills everything and screenshots, never submits.
+   In dry_run the page also cannot submit by itself and all non-GET requests are blocked.
+2. You switch one to **supervised**: `uv run jh apply mode greenhouse supervised`. Each
+   form is filled, you look at the browser (and may fix things), then type `y` to submit.
+3. After `apply.promote_after_clean_approvals` (25) approvals in a row with no edits, that
+   adapter is promoted to **auto**. Any error, edit or rejection drops it back.
+Captcha, login walls, verification codes, unknown required fields and low-confidence
+answers go to `jh queue` instead. Submissions to the same domain are spaced by
+`apply.min_seconds_between_submissions_per_domain`.
+
+Answers come from `profile\answers.yaml` and your profile. Qualification questions
+("years with BigQuery?", "experience with dbt?") are answered only from the fact bank
+(dates of the roles whose bullets prove the skill); self-attested or familiar skills are
+left for you. Set `consent_to_privacy_policies: true` to tick privacy-consent boxes.
+
+If Playwright's own Chromium isn't installed, point `JH_CHROMIUM_PATH` at a Chrome /
+Chromium executable.
 
 ### How your resume template is used
 `profile\base_resume.docx` is your own resume. The tailor finds its section headings

@@ -37,6 +37,10 @@ extend-exclude = ["rig", "scripts"]
 select = ["E", "F", "W", "I", "B", "UP"]
 ignore = ["B008"]
 
+[tool.ruff.lint.per-file-ignores]
+"jobhunter/apply/adapters.py" = ["E501"]  # embedded JavaScript
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-p no:cacheprovider"
+markers = ["browser: runs headless Chromium against local HTML replicas (no network)"]

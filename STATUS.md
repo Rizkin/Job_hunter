@@ -29,8 +29,8 @@ against `rig/agents/reviewer/guidance/role.md`.
 | M2 Fit scoring | done (offline eval: precision 1.00 / recall 1.00 on 32 JDs; live eval pending, see Needs human) |
 | M3 Tailoring | done |
 | M4 Verify + critic | done |
-| M5 Apply | next |
-| M6 Tracker + UI | - |
+| M5 Apply | done (dry_run default; tested only against local HTML replicas) |
+| M6 Tracker + UI | next |
 
 ## Test it now (Windows PowerShell, in the repo folder)
 ```powershell
@@ -82,6 +82,19 @@ Tests: `uv run pytest -q tests\tailor tests\critic` (the real-LibreOffice PDF ro
 test runs on your laptop; the cloud container has no LibreOffice Writer, so it is skipped
 there and a hand-built PDF is used instead).
 
+### M5 apply + assist (PowerShell)
+```powershell
+uv run playwright install chromium
+uv run jh apply mode                          # all adapters start in dry_run
+uv run jh apply run --job 1                   # fills a real form, never submits
+dir data\artifacts\1                          # screenshots + trace.zip
+uv run playwright show-trace data\artifacts\1\<timestamp>\trace.zip
+uv run jh apply mode greenhouse supervised    # only when you are ready to approve submits
+uv run jh assist next                         # portal jobs: opens your browser, you click
+```
+Tests: `uv run pytest -q tests\test_m5_apply.py tests\test_m5_assist.py` (headless
+Chromium on local replicas in `tests\fixtures\forms`, no network).
+
 ## Known limits
 - Stack notes: none changed from CONVENTIONS.md.
 - `jh doctor` exits 0 even when files are missing (it is a report).
@@ -103,5 +116,11 @@ there and a hand-built PDF is used instead).
 - Rewording checks are about facts (tools, numbers, ids). A reworded claim like "led"
   vs "helped" is judged by the critic, not by code.
 - M3 and M4 were built and committed together (the verifier gates the tailor output).
+- Form adapters were built against local replicas of Greenhouse / Lever / Ashby forms,
+  not the live sites (tests must never reach a real submit button). Real forms vary
+  (custom questions, React widgets, multi-page Ashby flows). Run in dry_run first and
+  look at the screenshots; unknown fields go to the human queue rather than guessing.
+- A visible captcha stops the attempt. Invisible reCAPTCHA scripts don't block filling;
+  if a challenge appears on submit, the job goes to the human queue.
 - Keyword repeat counting (anti-stuffing) uses the skill vocabulary, so a JD
   keyword that is not in any catalog is not counted.

@@ -1,0 +1,16 @@
+<!doctype html><html><body>
+<form><div><label for="n">Full name</label><input id="n" required></div>
+<div><label for="e">Email</label><input id="e" type="email" required></div>
+<div><label for="r">Resume</label><input id="r" type="file" required></div>
+<div><label for="w">Describe a time you disagreed with a stakeholder. *</label><textarea id="w" required></textarea></div>
+<div><label for="c">Security clearance level *</label><input id="c" required></div>
+<button type="submit">Submit Application</button></form>
+<script>
+window.__submitted = false;
+document.querySelector("form").addEventListener("submit", function (e) {
+  e.preventDefault();
+  window.__submitted = true;
+  document.body.innerHTML = "<h1>Thank you for applying!</h1><p>Your application has been submitted.</p>";
+});
+</script>
+</body></html>

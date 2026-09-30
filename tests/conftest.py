@@ -75,11 +75,26 @@ def no_network(monkeypatch):
     yield
 
 
+def _chromium_override() -> str | None:
+    """Use the machine's Chromium when Playwright's pinned build isn't installed."""
+    import os
+
+    if os.environ.get("JH_CHROMIUM_PATH"):
+        return os.environ["JH_CHROMIUM_PATH"]
+    candidate = Path("/opt/pw-browsers/chromium")
+    return str(candidate) if candidate.exists() else None
+
+
+CHROMIUM = _chromium_override()
+
+
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch, tmp_path):
     for key in ("JH_HOME", "JH_LLM_FAKE", "JH_LOG_LEVEL", "JH_LOG_LLM_BODIES", "JH_SOFFICE",
                 "JH_OPENROUTER_API_KEY", "JH_ANTHROPIC_API_KEY", "JH_OPENAI_API_KEY"):
         monkeypatch.delenv(key, raising=False)
+    if CHROMIUM:
+        monkeypatch.setenv("JH_CHROMIUM_PATH", CHROMIUM)
     empty = tmp_path / "empty-home"
     empty.mkdir()
     monkeypatch.setenv("JH_HOME", str(empty))

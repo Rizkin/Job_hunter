@@ -294,6 +294,9 @@ class Answers(Loose):
     links: dict[str, str | None] = Field(default_factory=dict)
     demographics: dict[str, str] = Field(default_factory=dict)
     how_did_you_hear: str | None = None
+    # tick "I agree to the privacy policy" boxes on company forms (you still see them in
+    # dry_run / supervised mode before anything is sent)
+    consent_to_privacy_policies: bool = False
     standard_answers: dict[str, str | None] = Field(default_factory=dict)
 
 

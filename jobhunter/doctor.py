@@ -63,8 +63,15 @@ def check_playwright(probe: bool = True) -> Check:
     if not probe:
         return Check("playwright", OK, "package installed (browser not probed)")
     try:
+        import os
+
         from playwright.sync_api import sync_playwright
 
+        override = os.environ.get("JH_CHROMIUM_PATH")
+        if override:
+            ok = Path(override).exists()
+            return Check("playwright", OK if ok else WARN, f"JH_CHROMIUM_PATH={override}"
+                         + ("" if ok else " (missing)"))
         with sync_playwright() as p:
             exe = Path(p.chromium.executable_path)
         if exe.exists():

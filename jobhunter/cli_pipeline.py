@@ -350,3 +350,133 @@ def resume_show(job_id: int = typer.Argument(...)) -> None:
             echo(f"  gaps: missing={gaps.get('missing')} featured-instead={gaps.get('equivalent')}")
     if not found:
         echo(f"no resume versions for job {job_id}")
+
+
+# ---------------------------------------------------------------- M5 apply + assist
+
+apply_app = typer.Typer(help="Company forms (Greenhouse, Lever, Ashby): dry_run -> supervised"
+                        " -> auto.", no_args_is_help=True)
+assist_app = typer.Typer(help="Portal jobs: you apply, the app prepares everything.",
+                         no_args_is_help=True)
+app.add_typer(apply_app, name="apply")
+app.add_typer(assist_app, name="assist")
+
+
+def _console_approve(summary: dict) -> str:
+    echo(f"\n{summary['title']} at {summary['company']} (job {summary['job_id']})")
+    echo(f"resume: {summary['resume']}")
+    for f in summary["filled"]:
+        echo(f"  {f['label'][:48]:48} = {f['value'][:50]}  [{f['source']}]")
+    echo(f"screenshot: {summary['screenshot']}")
+    echo("The browser window is open: check the form, fix anything by hand if needed.")
+    choice = typer.prompt("Submit this application? [y = submit / n = don't]", default="n")
+    return "submit" if choice.strip().lower() in ("y", "yes") else "reject"
+
+
+def _apply_one(ctx, job, dry_run: bool) -> None:
+    from jobhunter.apply.runner import apply_job
+    from jobhunter.config import load_answers
+
+    out = apply_job(ctx, job, load_answers(), approve_fn=_console_approve, force_dry_run=dry_run)
+    echo(f"job {out.job_id} [{out.mode}]: {out.status}" +
+         (f" - {'; '.join(out.reasons)}" if out.reasons else ""))
+    if out.artifacts:
+        echo(f"  artifacts: {out.artifacts}")
+
+
+@apply_app.command("run")
+def apply_run(
+    job: int = typer.Option(..., "--job", help="Job id with a verified resume."),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Force dry_run for this attempt."),
+) -> None:
+    """Fill one company form in a visible browser (mode per adapter; dry_run never submits)."""
+    from jobhunter.context import load_ctx
+
+    ctx = load_ctx()
+    row = db.get_job(ctx.conn, job)
+    if row is None:
+        raise JHError(f"no job {job}")
+    _apply_one(ctx, row, dry_run)
+
+
+@apply_app.command("next")
+def apply_next(
+    limit: int = typer.Option(5, "--limit"),
+    dry_run: bool = typer.Option(False, "--dry-run"),
+) -> None:
+    """Work through ready jobs that have a company form."""
+    from jobhunter.context import load_ctx
+
+    ctx = load_ctx()
+    rows = ctx.conn.execute(
+        "SELECT * FROM jobs j WHERE status='ready' AND ats IN ('greenhouse','lever','ashby')"
+        " AND NOT EXISTS (SELECT 1 FROM applications a WHERE a.job_id=j.id AND a.mode!='dry_run')"
+        " ORDER BY id LIMIT ?", (limit,)).fetchall()
+    if not rows:
+        echo("no ready company-form jobs (run: uv run jh tailor)")
+    for row in rows:
+        _apply_one(ctx, row, dry_run)
+
+
+@apply_app.command("mode")
+def apply_mode(
+    adapter: str | None = typer.Argument(None, help="greenhouse | lever | ashby"),
+    mode: str | None = typer.Argument(None, help="dry_run | supervised (auto is earned)"),
+) -> None:
+    """Show adapter modes, or set one (operator only; auto comes from clean approvals)."""
+    from jobhunter.apply import trust
+    from jobhunter.config import load_settings
+
+    settings = load_settings().apply
+    conn = open_db()
+    if adapter and mode:
+        trust.set_mode_by_operator(conn, adapter, mode, settings)
+    for name in trust.ADAPTERS:
+        m, streak = trust.get_state(conn, name, settings)
+        echo(f"{name:11} {m:10} clean streak {streak}/{settings.promote_after_clean_approvals}")
+
+
+@apply_app.command("demote")
+def apply_demote(adapter: str = typer.Argument(...),
+                 reason: str = typer.Option("human correction after an auto submit", "--reason")
+                 ) -> None:
+    """Report a problem with an auto submission: drops the adapter back to supervised."""
+    from jobhunter.apply import trust
+    from jobhunter.config import load_settings
+
+    settings = load_settings().apply
+    conn = open_db()
+    mode = trust.record_error(conn, adapter, settings, reason)
+    echo(f"{adapter}: {mode}")
+
+
+@assist_app.command("next")
+def assist_next(
+    portal: str | None = typer.Option(None, "--portal", help="linkedin, naukri, indeed, ..."),
+    no_open: bool = typer.Option(False, "--no-open", help="Don't open the browser."),
+) -> None:
+    """Open the next portal job in your browser with resume + answers ready; record outcome."""
+    from jobhunter import assist
+    from jobhunter.config import load_answers
+
+    conn = open_db()
+    item = assist.next_item(conn, load_answers(), portal)
+    if item is None:
+        echo("no portal jobs ready (they need a JD, a fit score and a tailored resume)")
+        return
+    job = item.job
+    echo(f"\n{job['title']} at {job['company']}  ({job['portal'] or 'company site'}, job {job['id']})")
+    echo(f"url: {job['canonical_url'] or job['apply_url']}")
+    if item.resume:
+        echo(f"resume PDF:  {item.resume['pdf_path']}")
+        echo(f"resume DOCX: {item.resume['path']}")
+    for key, value in item.answers.items():
+        echo(f"  {key:32} {value}")
+    if job["gaps_json"]:
+        echo(f"  gaps (don't claim these): {job['gaps_json']}")
+    if not no_open and (job["canonical_url"] or job["apply_url"]):
+        assist.open_job(job["canonical_url"] or job["apply_url"])
+    choice = typer.prompt("Outcome? applied / skipped / later / failed", default="later")
+    note = typer.prompt("Note (optional)", default="")
+    assist.record_outcome(conn, item, choice.strip().lower(), note)
+    echo(f"recorded: {choice}")
