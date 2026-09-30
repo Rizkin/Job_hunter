@@ -1,0 +1,23 @@
+From: Some Newsletter <news@example.org>
+To: asha.testperson@example.com
+Subject: Weekly news
+Message-ID: <news-1@example.test>
+Date: Fri, 25 Sep 2026 08:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============4651954126963604572=="
+
+--===============4651954126963604572==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+HTML only
+
+--===============4651954126963604572==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+<p>Nothing to see</p>
+
+--===============4651954126963604572==--

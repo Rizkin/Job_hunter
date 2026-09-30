@@ -80,7 +80,27 @@ only), `--fake-llm` (offline).
 | `jh skills init [--merge]` | Write your skill bank `profile/skill_catalog.yaml` from the built-in catalog. |
 | `jh skills list [--all]` | Skills the tailor may use: level, proven by which bullet, or self-attested. |
 
+| `jh companies add <careers-url> [--name X]` | Detect Greenhouse / Lever / Ashby and the board token; add to `config/companies.yaml`. |
+| `jh companies list` | Show the watchlist. |
+| `jh discover companies [--company X]` | Pull all postings from the watchlist boards (public JSON APIs). |
+| `jh discover import-mail <file-or-folder>` | Import portal alert emails from `.eml` / `.mbox` files. |
+| `jh discover gmail [--auth] [--days 7]` | Same, straight from Gmail (read-only API; see below). |
+| `jh add <url>` | Add one job. Board URLs are fetched via the API; portal URLs are never fetched (JD needed). |
+| `jh add --paste --company X --title Y [--location Z] [--url U] [--file jd.txt]` | Add a job from pasted JD text. |
+| `jh jd set <job-id> [--file jd.txt]` | Give a `needs_jd` job its JD. |
+| `jh jobs list [--status S]` / `jh jobs show <id>` | Browse jobs, sources, scores. |
+| `jh queue [--all]` / `jh queue done <id>` | Human queue (needs JD, captcha, low-confidence answers...). |
+
 More commands arrive with each milestone; see `STATUS.md`.
+
+### Gmail (optional)
+1. Google Cloud Console: create a project, enable the Gmail API, create an OAuth client
+   of type **Desktop app**, download the JSON to `config\gmail_client_secret.json`.
+2. `uv run jh discover gmail --auth` (browser consent, read-only scope). Token: `data\gmail_token.json`.
+3. Later runs: `uv run jh discover gmail --days 3`.
+
+Without Gmail: in Outlook/Thunderbird save alert emails as `.eml` (or export `.mbox`
+from Google Takeout) into a folder and run `uv run jh discover import-mail <folder>`.
 
 ## Logs and debugging
 

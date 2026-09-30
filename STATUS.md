@@ -19,8 +19,8 @@ against `rig/agents/reviewer/guidance/role.md`.
 | | Status |
 |---|---|
 | M0 Scaffold | done |
-| M1 Discovery | next |
-| M2 Fit scoring | - |
+| M1 Discovery | done |
+| M2 Fit scoring | next |
 | M3 Tailoring | - |
 | M4 Verify + critic | - |
 | M5 Apply | - |
@@ -38,8 +38,29 @@ uv run jh skills init; uv run jh skills list --all
 uv run jh logs tail -n 20
 ```
 
+### M1 discovery (PowerShell)
+```powershell
+uv run jh companies add https://boards.greenhouse.io/<token>   # or any company careers page
+uv run jh companies list
+uv run jh discover companies                  # real network: public board APIs
+uv run jh discover import-mail tests\fixtures\mail              # sample alerts (fake)
+uv run jh discover import-mail tests\fixtures\mail              # again: "0 new"
+uv run jh queue                               # portal jobs waiting for a JD
+uv run jh jobs list
+Get-Clipboard | uv run jh add --paste --company "Acme" --title "Analytics Engineer" --location Bangalore
+uv run jh jd set 1 --file jd.txt
+```
+Tests: `uv run pytest -q tests\test_m1_discover.py`
+
 ## Known limits
 - Stack notes: none changed from CONVENTIONS.md.
 - `jh doctor` exits 0 even when files are missing (it is a report).
+- Alert-email parsing is heuristic (title = link text, then company / location from the
+  next text lines). Real alert layouts change; if a portal's emails parse badly, save one
+  as `.eml` (remove personal bits) and the parser can be adjusted against it.
+- Links wrapped in click-tracking redirects are unwrapped only when the target URL is a
+  query parameter; otherwise the job is skipped (we never follow portal redirects).
+- Portal jobs never have a JD automatically (we never fetch portal pages): paste it with
+  `jh jd set`, or the same job arriving from a company board fills it in.
 - Keyword repeat counting (anti-stuffing) uses the skill vocabulary, so a JD
   keyword that is not in any catalog is not counted.

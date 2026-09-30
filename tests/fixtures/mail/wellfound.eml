@@ -1,0 +1,26 @@
+From: Wellfound <team@wellfound.com>
+To: asha.testperson@example.com
+Subject: New startup jobs
+Message-ID: <wf-1@example.test>
+Date: Fri, 25 Sep 2026 08:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============6926544975665797808=="
+
+--===============6926544975665797808==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+HTML only
+
+--===============6926544975665797808==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+
+<a href=3D"https://wellfound.com/jobs/2998877-analytics-engineer?utm_campaign=
+=3Dx">Analytics Engineer</a>
+<p>Pied Piper =C2=B7 Remote (India)</p>
+
+--===============6926544975665797808==--

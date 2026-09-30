@@ -1,0 +1,31 @@
+From: Naukri <jobs@naukri.com>
+To: asha.testperson@example.com
+Subject: Jobs matching your profile
+Message-ID: <naukri-1@example.test>
+Date: Fri, 25 Sep 2026 08:00:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/alternative;
+ boundary="===============8532354757094030561=="
+
+--===============8532354757094030561==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+HTML only
+
+--===============8532354757094030561==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+MIME-Version: 1.0
+
+
+<html><body>
+<a href=3D"https://www.naukri.com/job-listings-data-engineer-initech-bengalur=
+u-6-to-10-years-250926500123?src=3DjobsearchDesk">Data Engineer</a>
+<div>Initech</div><div>Bengaluru</div><div>6-10 Yrs</div>
+<a href=3D"https://www.naukri.com/job-listings-bi-analyst-hooli-pune-3-to-5-y=
+ears-250926500456">BI Analyst</a>
+<div>Hooli</div><div>Pune</div>
+</body></html>
+
+--===============8532354757094030561==--

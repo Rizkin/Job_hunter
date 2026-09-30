@@ -1,0 +1,8 @@
+{"jobs": [
+  {"id": 4001, "title": "Senior Analytics Engineer", "absolute_url": "https://boards.greenhouse.io/acmedata/jobs/4001?gh_src=abc",
+   "location": {"name": "Bangalore, India"}, "updated_at": "2026-09-20T10:00:00Z",
+   "content": "&lt;p&gt;Acme Data is hiring a Senior Analytics Engineer.&lt;/p&gt;&lt;h3&gt;Requirements&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;5+ years of experience in analytics engineering&lt;/li&gt;&lt;li&gt;Expert SQL and dbt&lt;/li&gt;&lt;li&gt;Looker / LookML and BigQuery&lt;/li&gt;&lt;li&gt;Airflow or Dagster for orchestration&lt;/li&gt;&lt;/ul&gt;&lt;h3&gt;Nice to have&lt;/h3&gt;&lt;ul&gt;&lt;li&gt;Python&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;Hybrid, Bangalore.&lt;/p&gt;"},
+  {"id": 4002, "title": "Data Engineer (Remote, US)", "absolute_url": "https://boards.greenhouse.io/acmedata/jobs/4002",
+   "location": {"name": "Remote - United States"}, "updated_at": "2026-09-21T10:00:00Z",
+   "content": "&lt;p&gt;We need a Data Engineer. Must be authorized to work in the United States. 4+ years of experience with Spark, Kafka and Snowflake. Visa sponsorship is not available for this role. This is a remote role for US residents only, working with our platform team on streaming pipelines.&lt;/p&gt;"}
+]}

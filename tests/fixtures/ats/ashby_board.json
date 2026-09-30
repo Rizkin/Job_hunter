@@ -1,0 +1,9 @@
+{"jobs": [
+  {"id": "7c9e6679-7425-40de-944b-e07fc1f90ae7", "title": "Analytics Lead", "location": "Bengaluru",
+   "secondaryLocations": [{"location": "Hyderabad"}], "isRemote": false, "workplaceType": "Hybrid", "isListed": true,
+   "descriptionPlain": "Lead a team of 4 analysts. 8+ years in analytics, SQL, Tableau or Power BI, stakeholder management, A/B testing and statistics. You will define KPIs for the marketplace and partner with product leaders across the company.",
+   "jobUrl": "https://jobs.ashbyhq.com/ashbyco/7c9e6679-7425-40de-944b-e07fc1f90ae7",
+   "applyUrl": "https://jobs.ashbyhq.com/ashbyco/7c9e6679-7425-40de-944b-e07fc1f90ae7/application",
+   "publishedAt": "2026-09-22T08:00:00.000Z", "compensation": {"compensationTierSummary": "INR 40L - 55L"}},
+  {"id": "unlisted-1", "title": "Hidden", "location": "X", "isListed": false, "descriptionPlain": "", "jobUrl": "https://jobs.ashbyhq.com/ashbyco/unlisted-1"}
+]}

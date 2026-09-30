@@ -12,3 +12,4 @@ Resumes/
 config/settings.yaml
 config/companies.yaml
 AGENTS.md
+config/gmail_client_secret.json

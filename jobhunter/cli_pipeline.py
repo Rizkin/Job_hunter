@@ -1,5 +1,227 @@
-"""Pipeline commands (discover, score, tailor, verify, apply, assist, status, ui)."""
+"""Pipeline commands (discover, jobs, queue, score, tailor, verify, apply, assist, status, ui)."""
 
 from __future__ import annotations
 
-from jobhunter.cli import app, echo  # noqa: F401
+import sys
+from pathlib import Path
+
+import typer
+
+from jobhunter import db
+from jobhunter.cli import app, echo, open_db
+from jobhunter.config import JHError, load_companies
+from jobhunter.logging import get_logger
+
+log = get_logger("cli")
+
+discover_app = typer.Typer(help="Find jobs (company boards, alert emails).", no_args_is_help=True)
+companies_app = typer.Typer(help="Company watchlist (config/companies.yaml).", no_args_is_help=True)
+jobs_app = typer.Typer(help="Browse jobs in the database.", no_args_is_help=True)
+jd_app = typer.Typer(help="Provide the JD text for a job.", no_args_is_help=True)
+queue_app = typer.Typer(help="Human queue: things only you can do.", invoke_without_command=True)
+app.add_typer(discover_app, name="discover")
+app.add_typer(companies_app, name="companies")
+app.add_typer(jobs_app, name="jobs")
+app.add_typer(jd_app, name="jd")
+app.add_typer(queue_app, name="queue")
+
+
+def http_client():
+    from jobhunter.discover.ats import make_client
+
+    return make_client()
+
+
+def read_text_input(file: Path | None) -> str:
+    if file is not None:
+        return Path(file).read_text(encoding="utf-8")
+    if sys.stdin is None or sys.stdin.isatty():
+        echo("Paste the JD, then press Ctrl+Z and Enter (Windows) or Ctrl+D (Linux):")
+    return sys.stdin.read()
+
+
+# ---------------------------------------------------------------- M1 discovery
+
+
+@discover_app.command("companies")
+def discover_companies_cmd(
+    company: str | None = typer.Option(None, "--company", help="Only this company (by name)."),
+) -> None:
+    """Fetch every company board in config/companies.yaml (public JSON APIs)."""
+    from jobhunter.discover.runner import discover_companies
+
+    companies = load_companies()
+    if not companies.companies:
+        raise JHError("config/companies.yaml has no companies; add one: uv run jh companies add <url>")
+    conn = open_db()
+    with http_client() as client:
+        stats = discover_companies(conn, companies, client, only=company)
+    echo(stats.summary())
+    for err in stats.errors:
+        echo(f"  error: {err}")
+
+
+@discover_app.command("import-mail")
+def discover_import_mail(path: Path = typer.Argument(..., help=".eml, .mbox, or a folder")) -> None:
+    """Import portal job-alert emails (LinkedIn, Naukri, Indeed, Instahyre, Foundit, Wellfound)."""
+    from jobhunter.discover.runner import import_mail
+
+    conn = open_db()
+    stats = import_mail(conn, path)
+    echo(stats.summary())
+
+
+@discover_app.command("gmail")
+def discover_gmail(
+    auth: bool = typer.Option(False, "--auth", help="Authorize read-only Gmail access first."),
+    days: int = typer.Option(7, "--days", help="Look back this many days."),
+    max_messages: int = typer.Option(200, "--max"),
+) -> None:
+    """Import portal alert emails straight from Gmail (read-only API)."""
+    from jobhunter.discover.email_alerts import gmail
+    from jobhunter.discover.runner import import_messages
+
+    with http_client() as client:
+        if auth:
+            gmail.authorize(client)
+            echo("Gmail authorized (read-only).")
+        conn = open_db()
+        stats = import_messages(conn, gmail.fetch_alert_messages(client, days, max_messages),
+                                source="gmail")
+    echo(stats.summary())
+
+
+@app.command("add")
+def add_cmd(
+    url: str | None = typer.Argument(None, help="Job URL (company board or portal)."),
+    paste: bool = typer.Option(False, "--paste", help="Read the JD text from stdin / --file."),
+    file: Path | None = typer.Option(None, "--file", help="JD text file (with --paste)."),
+    company: str | None = typer.Option(None, "--company"),
+    title: str | None = typer.Option(None, "--title"),
+    location: str | None = typer.Option(None, "--location"),
+) -> None:
+    """Add a job by URL, or paste a JD: jh add --paste --company X --title Y [--file jd.txt]."""
+    from jobhunter.discover.runner import add_paste, add_url
+
+    conn = open_db()
+    if paste or file:
+        if not company or not title:
+            raise JHError("--paste needs --company and --title")
+        job_id, created = add_paste(conn, read_text_input(file), company, title, location, url)
+        echo(f"{'added' if created else 'updated'} job {job_id}: {title} at {company}")
+        return
+    if not url:
+        raise JHError("give a URL, or --paste with --company and --title")
+    try:
+        companies = load_companies()
+    except JHError:
+        from jobhunter.models import Companies
+
+        companies = Companies()
+    with http_client() as client:
+        _, message = add_url(conn, url, client, companies, company, title, location)
+    echo(message)
+
+
+@jd_app.command("set")
+def jd_set(
+    job_id: int = typer.Argument(...),
+    file: Path | None = typer.Option(None, "--file", help="JD text file (else stdin)."),
+) -> None:
+    """Give a job its JD text (for portal / needs_jd jobs)."""
+    from jobhunter.discover.store import set_description
+
+    conn = open_db()
+    if db.get_job(conn, job_id) is None:
+        raise JHError(f"no job {job_id}")
+    text = read_text_input(file)
+    if not text.strip():
+        raise JHError("JD text is empty")
+    set_description(conn, job_id, text)
+    echo(f"job {job_id}: JD saved ({len(text)} chars)")
+
+
+@companies_app.command("add")
+def companies_add(
+    careers_url: str = typer.Argument(..., help="Careers page or any job URL of the company."),
+    name: str | None = typer.Option(None, "--name", help="Company name to show."),
+) -> None:
+    """Detect the ATS (Greenhouse / Lever / Ashby) and board, and add it to companies.yaml."""
+    from jobhunter.discover.runner import add_company
+
+    with http_client() as client:
+        company, added = add_company(client, careers_url, name)
+    state = "added" if added else "already in companies.yaml:"
+    echo(f"{state} {company.name} ({company.ats}, board '{company.board}')")
+
+
+@companies_app.command("list")
+def companies_list() -> None:
+    """Show the company watchlist."""
+    for c in load_companies().companies:
+        echo(f"{c.name:30} {c.ats:11} {c.board}")
+
+
+@jobs_app.command("list")
+def jobs_list(
+    status: str | None = typer.Option(None, "--status"),
+    limit: int = typer.Option(50, "--limit"),
+) -> None:
+    """List jobs (newest first)."""
+    conn = open_db()
+    sql = "SELECT * FROM jobs" + (" WHERE status=?" if status else "") + " ORDER BY id DESC LIMIT ?"
+    args = (status, limit) if status else (limit,)
+    for r in conn.execute(sql, args):
+        where = r["location"] or ("remote" if r["remote"] else "-")
+        echo(f"{r['id']:5} {r['status']:12} {r['company'][:22]:22} {r['title'][:40]:40} {where[:22]}")
+
+
+@jobs_app.command("show")
+def jobs_show(job_id: int = typer.Argument(...)) -> None:
+    """Show one job with its sources, scores and events."""
+    import json
+
+    conn = open_db()
+    r = db.get_job(conn, job_id)
+    if r is None:
+        raise JHError(f"no job {job_id}")
+    for key in ("id", "status", "company", "title", "location", "remote", "source", "portal",
+                "ats", "ats_board", "apply_url", "canonical_url", "cluster"):
+        echo(f"{key:14} {r[key]}")
+    if r["gaps_json"]:
+        echo(f"{'gaps':14} {r['gaps_json']}")
+    for s in conn.execute("SELECT * FROM job_sources WHERE job_id=?", (job_id,)):
+        echo(f"{'seen via':14} {s['source']} ({s['source_ref']}) {s['seen_at']}")
+    for f in conn.execute("SELECT * FROM fit_scores WHERE job_id=? ORDER BY id", (job_id,)):
+        reasons = json.loads(f["reasons_json"] or "[]")
+        echo(f"{'fit':14} {f['stage']} passed={bool(f['passed'])} score={f['score']} {reasons}")
+    desc = r["description"] or "(no JD yet)"
+    echo("\n" + desc[:3000] + ("..." if len(desc) > 3000 else ""))
+
+
+@queue_app.callback()
+def queue_list(
+    ctx: typer.Context,
+    all_: bool = typer.Option(False, "--all", help="Include resolved items."),
+) -> None:
+    """List open human-queue items."""
+    if ctx.invoked_subcommand:
+        return
+    conn = open_db()
+    sql = "SELECT h.*, j.company, j.title FROM human_queue h LEFT JOIN jobs j ON j.id=h.job_id"
+    sql += "" if all_ else " WHERE h.status='open'"
+    rows = conn.execute(sql + " ORDER BY h.id").fetchall()
+    if not rows:
+        echo("human queue is empty")
+    for r in rows:
+        echo(f"{r['id']:4} {r['status']:5} {r['reason']:16} job {r['job_id']}: {r['detail']}")
+
+
+@queue_app.command("done")
+def queue_done(item_id: int = typer.Argument(...)) -> None:
+    """Mark a human-queue item as done."""
+    conn = open_db()
+    with conn:
+        n = conn.execute("UPDATE human_queue SET status='done', resolved_at=datetime('now')"
+                         " WHERE id=?", (item_id,)).rowcount
+    echo("done" if n else f"no queue item {item_id}")
