@@ -238,9 +238,9 @@ def test_dry_run_blocks_even_a_manual_click(actx, tmp_path):
     from jobhunter.apply.adapters import BLOCK_SUBMIT_JS
 
     with sync_playwright() as p:
-        from jobhunter.apply.runner import chromium_path
+        from jobhunter.apply.runner import launch_options
 
-        browser = p.chromium.launch(headless=True, executable_path=chromium_path())
+        browser = p.chromium.launch(headless=True, **launch_options(True))
         context = browser.new_context()
         context.add_init_script(BLOCK_SUBMIT_JS)
         page = context.new_page()

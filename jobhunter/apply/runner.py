@@ -75,15 +75,27 @@ def chromium_path() -> str | None:
     return value if value and Path(value).exists() else None
 
 
+def launch_options(headless: bool) -> dict:
+    """How to start Chromium. Headless runs use the full Chromium build (new headless mode,
+    channel="chromium") so Playwright's separate "headless shell" download isn't needed."""
+    override = chromium_path()
+    if override:
+        return {"executable_path": override}
+    return {"channel": "chromium"} if headless else {}
+
+
 def _launch(headless: bool, dry_run: bool, profile_dir: Path):
     from playwright.sync_api import sync_playwright
 
     pw = sync_playwright().start()
     try:
         context = pw.chromium.launch_persistent_context(
-            str(profile_dir), headless=headless, executable_path=chromium_path())
-    except Exception:
+            str(profile_dir), headless=headless, **launch_options(headless))
+    except Exception as exc:
         pw.stop()
+        if "Executable doesn't exist" in str(exc):
+            raise JHError("Playwright's Chromium is not installed: uv run playwright install"
+                          " chromium   (or set JH_CHROMIUM_PATH to a Chrome/Chromium exe)") from None
         raise
     if dry_run:
         context.add_init_script(BLOCK_SUBMIT_JS)
