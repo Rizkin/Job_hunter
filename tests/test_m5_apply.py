@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -156,6 +157,15 @@ def test_demographics_decline(resolver):
     ans = resolver.resolve(f("Gender", "select", "select-one",
                              ["Please select", "Male", "Female", "Decline to self-identify"]))
     assert ans.value == "Decline to self-identify"
+
+
+def test_referral_pattern_does_not_match_preferred_or_resource(resolver):
+    """'Preferred team' and 'Resource group' are not the 'how did you hear' question."""
+    assert resolver.resolve(f("Preferred team")) is None
+    assert resolver.resolve(f("Resource group")) is None
+    assert resolver.resolve(f("How did you hear about us?")).value == "Company careers page"
+    assert resolver.resolve(f("Source")).value == "Company careers page"
+    assert resolver.resolve(f("Referred by")).value == "Company careers page"
 
 
 def test_unknown_and_open_questions(resolver):
@@ -358,3 +368,77 @@ def test_portal_job_is_not_applied(actx):
     job = actx.conn.execute("SELECT * FROM jobs WHERE id=?", (cur.lastrowid,)).fetchone()
     with pytest.raises(JHError, match="assist"):
         apply_job(actx, job, load_answers(), headless=True)
+
+
+# ---------------------------------------------------------------- P1-07: questions from dry runs
+
+
+def test_record_application_stores_unknown_fields(actx):
+    from jobhunter.apply.adapters import FillResult
+    from jobhunter.apply.answers import FieldInfo
+    from jobhunter.apply.runner import _record_application
+
+    job = _setup_job(actx, "open_question.html")
+    fill = FillResult(unknown_fields=[
+        FieldInfo(0, "textarea", "textarea", "why", "Why us?", True),
+        FieldInfo(1, "select", "select-one", "pick", "Team", False, ["A", "B"])])
+    app_id = _record_application(actx.conn, job, "dry_run", "human", None, None, "x", fill)
+    stored = json.loads(actx.conn.execute("SELECT unknown_fields_json FROM applications WHERE id=?",
+                                          (app_id,)).fetchone()[0])
+    assert stored == [{"label": "Why us?", "type": "textarea", "options": [], "required": True},
+                      {"label": "Team", "type": "select-one", "options": ["A", "B"],
+                       "required": False}]
+    none_id = _record_application(actx.conn, job, "dry_run", "filled", None, None, "x", None)
+    assert actx.conn.execute("SELECT unknown_fields_json FROM applications WHERE id=?",
+                             (none_id,)).fetchone()[0] == "[]"
+
+
+def test_apply_commands_have_a_headless_flag():
+    from typer.testing import CliRunner
+
+    from jobhunter.cli import app
+
+    for cmd in (["apply", "run", "--help"], ["apply", "next", "--help"]):
+        assert "--headless" in CliRunner().invoke(app, cmd).output
+
+
+@pytest.mark.browser
+def test_dry_run_stores_the_open_questions_of_the_form(actx, tmp_path):
+    job = _setup_job(actx, "open_question.html")
+    out = run(actx, job, tmp_path)
+    assert out.status == "human"
+    stored = json.loads(actx.conn.execute("SELECT unknown_fields_json FROM applications WHERE id=?",
+                                          (out.application_id,)).fetchone()[0])
+    labels = {f["label"]: f for f in stored}
+    stakeholder = next(v for k, v in labels.items() if k.startswith("Describe a time you disagreed"))
+    clearance = next(v for k, v in labels.items() if k.startswith("Security clearance"))
+    assert stakeholder["required"] is True and stakeholder["type"] == "textarea"
+    assert clearance["required"] is True
+    assert not any("name" in k.lower() or "email" in k.lower() for k in labels)  # answered fields
+
+
+@pytest.mark.browser
+def test_a_fully_answered_form_stores_no_questions(actx, tmp_path):
+    job = _setup_job(actx, "greenhouse.html")
+    out = run(actx, job, tmp_path)
+    assert out.status == "filled"
+    assert actx.conn.execute("SELECT unknown_fields_json FROM applications WHERE id=?",
+                             (out.application_id,)).fetchone()[0] == "[]"
+
+
+@pytest.mark.browser
+def test_drafted_answers_let_a_dry_run_fill_the_open_questions(actx, tmp_path):
+    """P1-09: answers a seat drafted are used by the form filler (no human queue)."""
+    from jobhunter.apply.answers import answer_key
+
+    job = _setup_job(actx, "open_question.html")
+    with actx.conn:
+        for label, text in (("Describe a time you disagreed with a stakeholder. *",
+                             "We aligned on the data and shipped on time."),
+                            ("Security clearance level *", "None")):
+            actx.conn.execute("INSERT INTO drafted_answers(job_id, key, label, answer, confidence)"
+                              " VALUES (?,?,?,?,0.9)", (job["id"], answer_key(label), label, text))
+    out = run(actx, job, tmp_path)
+    assert out.status == "filled", out.reasons
+    sources = {f["label"]: f["source"] for f in out.fill.filled}
+    assert sources["Security clearance level *"] == "drafted_answers"

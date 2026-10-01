@@ -4,6 +4,13 @@ Discover jobs, score fit, tailor an honest resume per job, fill applications
 (dry run first), and track everything, inside a small API budget.
 Spec: `PROJECT.md`. Rules: `rig/CULTURE.md`. Progress and what to test: `STATUS.md`.
 
+**Who does what.** Claude Code builds and reviews the software. The product can run two ways:
+directly (`jh score`, `jh tailor`, ... call the models in `config/settings.yaml`; also the offline
+and test path), or through an **OpenRig runtime team** of five seats (scout, screener, tailor,
+critic, answers) that use the app only through `jh ... prepare | submit` files. Setup for the
+team (WSL): `README-OPENRIG.md`. Design: `OPENRIG-RUNTIME.md`. You submit applications; seats may
+submit only if you turn on `apply.agent_submit` (see below).
+
 Runs natively on **Windows PowerShell** and on **Linux / WSL**.
 
 ## Setup (Windows PowerShell)
@@ -57,6 +64,12 @@ uv run jh db migrate && uv run jh doctor
 Tests never touch the network or your real files; they use the fake persona
 in `tests/fixtures/persona/`.
 
+## Runtime team (OpenRig, WSL)
+The seats run in WSL: `README-OPENRIG.md` has install, launch, `rig send scout@job-hunt "run
+discovery"`, the daily schedule and stop. The first run is a pilot: `PILOT.md`. In short, the
+work moves scout -> screener -> tailor -> critic (revisions go back to the tailor) -> answers ->
+you (`jh ui`, `jh pack`, `jh apply run`).
+
 ## Offline mode (zero API spend)
 
 Add `--fake-llm` before the command (`uv run jh --fake-llm score`), or set
@@ -85,7 +98,7 @@ only), `--fake-llm` (offline).
 
 | Command | What it does |
 |---|---|
-| `jh doctor [--no-browser]` | Checks Python, uv, LibreOffice, Playwright browser, DB, which profile/config files exist and validate (and TODOs left), API keys present (yes/no, never values), budget left. Each problem has a fix hint. |
+| `jh doctor [--no-browser]` | Checks Python, uv, LibreOffice, Playwright browser, DB, which profile/config files exist and validate (and TODOs left), API keys present (yes/no, never values), budget left, and the runtime rig in `rig.yaml` (five seats, model ids set, tailor and critic from different vendors). Each problem has a fix hint. |
 | `jh config check [--examples]` | Validate your files (or the `*.example.yaml` templates). |
 | `jh db migrate` / `jh db status` | Create the SQLite DB (`data/jobhunter.sqlite`) / show migrations. |
 | `jh budget` | Spend, cap, remaining, calls, $/day and projected days left per provider. |
@@ -113,11 +126,26 @@ only), `--fake-llm` (offline).
 | `jh apply next [--limit 5] [--dry-run]` | Same for the next ready company-form jobs. |
 | `jh apply demote <adapter>` | Report a bad auto submission: back to supervised. |
 | `jh assist next [--portal linkedin] [--no-open]` | Portal job: opens it in your own browser, shows resume paths and answers, records what you did. |
+| `jh score prepare [--limit 20] [--out F]` / `jh score submit --file F` / `jh score release [--job N \| --all]` | Screener seat: prefilter + keyword pre-score in code, then the JDs, a profile slice and the rubric schema go to the seat; submit checks every cited evidence id and records fit / archived. `release` returns jobs a seat claimed but never answered (`screening` -> `new`). |
+| `jh tailor prepare [--limit 5]` / `jh tailor submit --file F` / `jh tailor release` | Tailor seat: code picks bullets, tools and keyword budget; the seat only rewords; submit runs the verifier on every rewrite, renders DOCX + PDF and verifies the files. Critic feedback comes back as `round` + `critic_feedback`. |
+| `jh critic prepare [--limit 5]` / `jh critic submit --file F` | Critic seat: resume text + JD in, verdict out. `revise` sends the job back to the tailor (max `tailor.max_critic_revisions` = 2 rounds), then the human queue. |
+| `jh answers prepare [--limit 5]` / `jh answers submit --file F` | Answers seat: open form questions + facts in, drafts with a confidence score out (fact-checked in code; low confidence goes to the human queue). Jobs whose form was not read yet say `needs_dry_run` with the command. |
+| `jh apply run/next --headless` | Dry run without a window, for the answers seat. It stores the form's unknown questions. |
+| `jh pack [--job N] [--open]` | One `output\<id>-<company>\APPLY.html` per ready job (resume, answers, search links per portal) plus `output\index.html`. |
 | `jh status` | Jobs by status, applications by channel / mode, human queue, budget, top skill gaps. |
 | `jh export [--csv reports\jobs.csv]` | Every job with its latest application and resume version (paths + sha256), Excel-friendly CSV. |
 | `jh digest [--date YYYY-MM-DD]` | Daily digest -> `reports\digest-YYYY-MM-DD.md`. |
 | `jh ui [--port 8765] [--no-open]` | Local web UI at http://127.0.0.1:8765: review queue (approve / reject / edit), job + JD + resume diff, human queue, budgets, applications by portal and resume version. |
 
+
+### Seat files and `JH_SEAT`
+`prepare` writes `data\rig-work\<seat>\<stamp>-<kind>.in.json`; the seat writes the `.out.json`
+next to it; `submit --file` writes `.result.json` (per job `ok`, `status`, `errors`) and exits 1
+if any job failed. Seats run with the environment variable `JH_SEAT=<seat>`; with it set,
+`jh apply` can never submit unless `apply.agent_submit: true` (default `false`) AND the adapter
+earned `auto`; otherwise it is forced to a dry run and logs `agent_submit_blocked`. Statuses on
+the seat path: `new -> screening -> fit|archived`, `fit -> tailoring -> critic_pending`,
+`critic_pending -> answers_pending | tailoring | human`, `answers_pending -> ready | human`.
 
 ### The trust ladder (company forms only)
 1. Every adapter starts in **dry_run**: fills everything and screenshots, never submits.
@@ -177,7 +205,8 @@ from Google Takeout) into a folder and run `uv run jh discover import-mail <fold
 
 - The resume can reword, reorder, emphasize or drop facts from your master
   profile, never add. A deterministic verifier rejects anything untraceable.
-- Company forms start in `dry_run` (never submits). Portals (LinkedIn,
+- Company forms start in `dry_run` (never submits). Runtime seats never submit unless
+  `apply.agent_submit` is on and the adapter earned `auto`. Portals (LinkedIn,
   Naukri, Indeed, Instahyre, Foundit, Wellfound) are discovery via alert
   emails plus assist mode only: you click.
 - No captcha solving, stealth or proxies. Budget caps are hard stops.

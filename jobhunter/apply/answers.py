@@ -34,6 +34,11 @@ class FieldInfo:
     value: str = ""
 
 
+def answer_key(label: str) -> str:
+    """Key of a form question in `drafted_answers`: "q:" + normalized label (max 80 chars)."""
+    return "q:" + _norm(label)[:80]
+
+
 @dataclass
 class Answer:
     value: Any                    # str | bool | Path
@@ -118,6 +123,7 @@ class Resolver:
     company: str = ""
     job_id: int | None = None
     confidence_threshold: float = 0.7
+    conn: Any = None                  # sqlite3 connection: lets the Resolver use drafted_answers
 
     # ------------------------------------------------------------ helpers
     def _latest_role(self):
@@ -175,7 +181,8 @@ class Resolver:
              "answers.yaml"),
             (r"earliest start|start date|when can you (start|join)|available to start",
              a.earliest_start, "answers.yaml"),
-            (r"how did you hear|source|referr", a.how_did_you_hear, "answers.yaml"),
+            (r"how did you hear|\bsource\b|\breferr(?:al|ed|er)\b", a.how_did_you_hear,
+             "answers.yaml"),
         ]
         for pattern, value, source in simple:
             if re.search(pattern, label):
@@ -244,13 +251,37 @@ class Resolver:
             return self._fit_to_field(f, True, "fact_bank")
         return None
 
+    def _drafted(self, f: FieldInfo, key: str) -> Answer | None:
+        """An answer an OpenRig seat drafted for this job (already fact-checked on submit)."""
+        if self.conn is None or self.job_id is None:
+            return None
+        row = self.conn.execute("SELECT answer, confidence FROM drafted_answers"
+                                " WHERE job_id=? AND key=?", (self.job_id, key)).fetchone()
+        if row is None:
+            return None
+        if f.tag == "select" or f.type == "radio":
+            fitted = self._fit_to_field(f, row["answer"], "drafted_answers")
+            if fitted is None:
+                return None
+            return Answer(fitted.value, "drafted_answers", float(row["confidence"]),
+                          "drafted by seat")
+        return Answer(row["answer"], "drafted_answers", float(row["confidence"]),
+                      "drafted by seat")
+
     def _open_question(self, f: FieldInfo) -> Answer | None:
         label = _norm(f.label)
+        drafted = self._drafted(f, answer_key(f.label))
+        if drafted is not None:
+            return drafted
         std = self.answers.standard_answers or {}
         for key, text in std.items():
             words = [w for w in key.split("_") if len(w) > 3]
-            if words and all(w in label for w in words) and _given(text):
-                return Answer(text, "standard_answer")
+            if words and all(w in label for w in words):
+                if _given(text):
+                    return Answer(text, "standard_answer")
+                drafted = self._drafted(f, f"std:{key}")
+                if drafted is not None:
+                    return drafted
         if f.tag != "textarea" or self.client is None:
             return None
         facts = "\n".join(f"- {x.text}" for x in self.profile.summary_facts[:6])

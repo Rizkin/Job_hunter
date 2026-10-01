@@ -1,6 +1,6 @@
-name: jh-owner
+name: jh-critic
 version: "1.0"
-description: "Owner and main builder: scaffold, discovery, database, apply adapters, CLI; plans and integrates"
+description: "job-hunt runtime seat: critic"
 
 defaults:
   runtime: pi

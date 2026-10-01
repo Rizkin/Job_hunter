@@ -230,30 +230,85 @@ def queue_done(item_id: int = typer.Argument(...)) -> None:
 # ---------------------------------------------------------------- M2 fit scoring
 
 
-@app.command("score")
+score_app = typer.Typer(help="Prefilter + score jobs (direct), or work with the screener seat.",
+                        invoke_without_command=True)
+app.add_typer(score_app, name="score")
+
+
+@score_app.callback()
 def score_cmd(
+    ctx: typer.Context,
     job: int | None = typer.Option(None, "--job", help="Only this job id."),
     limit: int = typer.Option(200, "--limit", help="Max jobs this run."),
     rescore: bool = typer.Option(False, "--rescore", help="Also re-score fit/archived jobs."),
 ) -> None:
     """Prefilter + score new jobs. Below threshold -> archived with reasons."""
+    if ctx.invoked_subcommand:
+        return
     from jobhunter.context import load_ctx
     from jobhunter.fit.pipeline import pending_jobs, score_job
 
-    ctx = load_ctx()
-    jobs = pending_jobs(ctx.conn, job, rescore, limit)
+    ctx_ = load_ctx()
+    jobs = pending_jobs(ctx_.conn, job, rescore, limit)
     if not jobs:
         echo("nothing to score (jobs with status 'new')")
         return
     counts: dict[str, int] = {}
     for row in jobs:
-        out = score_job(ctx.conn, row, profile=ctx.profile, constraints=ctx.constraints,
-                        settings=ctx.settings, vocab=ctx.vocab, client=ctx.client)
+        out = score_job(ctx_.conn, row, profile=ctx_.profile, constraints=ctx_.constraints,
+                        settings=ctx_.settings, vocab=ctx_.vocab, client=ctx_.client)
         counts[out.status] = counts.get(out.status, 0) + 1
         score = "-" if out.score is None else f"{out.score:.2f}"
         echo(f"{out.job_id:5} {out.status:9} {score:>5}  {row['company'][:20]:20} "
              f"{row['title'][:34]:34} {(out.reasons or [''])[0][:60]}")
     echo("  ".join(f"{k}: {v}" for k, v in sorted(counts.items())))
+
+
+@score_app.command("prepare")
+def score_prepare(
+    limit: int = typer.Option(20, "--limit", help="Max jobs for the screener."),
+    out: Path | None = typer.Option(None, "--out", help="Where to write score.in.json."),
+) -> None:
+    """Run the rules in code; write the survivors for the screener seat (status 'screening')."""
+    import json
+
+    from jobhunter.context import load_ctx
+    from jobhunter.fit import seat
+
+    path = seat.prepare(load_ctx(), limit, out)
+    n = len(json.loads(path.read_text(encoding="utf-8"))["items"])
+    echo(f"{n} job(s) for the screener: {path}" if n else f"no jobs to screen: {path}")
+
+
+@score_app.command("submit")
+def score_submit(file: Path = typer.Option(..., "--file", help="The seat's score.out.json.")
+                 ) -> None:
+    """Validate the screener's rubrics and record fit / archived."""
+    from jobhunter.context import load_ctx
+    from jobhunter.fit import seat
+
+    summary = seat.submit(load_ctx(), file)
+    for item in summary.items:
+        if item["ok"]:
+            echo(f"job {item['job_id']}: {item['status']} (score {item['score']:.2f})")
+        else:
+            echo(f"job {item['job_id']}: FAILED {'; '.join(item['errors'])}")
+    echo(f"result: {summary.path}")
+    if not summary.ok:
+        raise typer.Exit(1)
+
+
+@score_app.command("release")
+def score_release(
+    job: int | None = typer.Option(None, "--job", help="One job id."),
+    all_: bool = typer.Option(False, "--all", help="Every 'screening' job."),
+) -> None:
+    """Put 'screening' jobs back to 'new' (a seat died or lost its file)."""
+    from jobhunter.fit import seat
+
+    if job is None and not all_:
+        raise JHError("give --job N or --all")
+    echo(f"released {seat.release(open_db(), job)} job(s)")
 
 
 @app.command("eval")
@@ -271,18 +326,26 @@ def eval_cmd(
 # ---------------------------------------------------------------- M3/M4 tailoring + verify
 
 
-@app.command("tailor")
+tailor_app = typer.Typer(help="Tailor resumes (direct), or work with the tailor seat.",
+                         invoke_without_command=True)
+app.add_typer(tailor_app, name="tailor")
+
+
+@tailor_app.callback()
 def tailor_cmd(
+    ctx: typer.Context,
     job: int | None = typer.Option(None, "--job", help="Only this job id (any status)."),
     limit: int = typer.Option(20, "--limit", help="Max 'fit' jobs this run."),
     no_critic: bool = typer.Option(False, "--no-critic", help="Skip the critic LLM."),
 ) -> None:
     """Tailor resumes for 'fit' jobs: select, reword, render DOCX + PDF, verify, critique."""
+    if ctx.invoked_subcommand:
+        return
     from jobhunter.context import load_ctx
     from jobhunter.tailor.pipeline import tailor_pending
 
-    ctx = load_ctx()
-    outcomes = tailor_pending(ctx, job, limit, skip_critic=no_critic)
+    ctx_ = load_ctx()
+    outcomes = tailor_pending(ctx_, job, limit, skip_critic=no_critic)
     if not outcomes:
         echo("nothing to tailor (jobs with status 'fit'); run: uv run jh score")
     for o in outcomes:
@@ -295,6 +358,143 @@ def tailor_cmd(
             echo(f"  ! {v}")
         if o.critic and o.critic.red_flags:
             echo(f"  critic: {o.critic.verdict}; " + "; ".join(o.critic.red_flags[:3]))
+
+
+@tailor_app.command("prepare")
+def tailor_prepare(
+    limit: int = typer.Option(5, "--limit", help="Max jobs for the tailor seat."),
+    out: Path | None = typer.Option(None, "--out", help="Where to write tailor.in.json."),
+) -> None:
+    """Select the content in code; write the wording work for the tailor seat (status
+    'tailoring'). Takes 'fit' jobs and jobs the critic sent back."""
+    import json
+
+    from jobhunter.context import load_ctx
+    from jobhunter.tailor import seat
+
+    path = seat.prepare(load_ctx(), limit, out)
+    n = len(json.loads(path.read_text(encoding="utf-8"))["items"])
+    echo(f"{n} job(s) for the tailor: {path}" if n else f"no jobs to tailor: {path}")
+
+
+@tailor_app.command("submit")
+def tailor_submit(file: Path = typer.Option(..., "--file", help="The seat's tailor.out.json.")
+                  ) -> None:
+    """Check the seat's wording, render DOCX + PDF, verify, record the resume version."""
+    from jobhunter.context import load_ctx
+    from jobhunter.tailor import seat
+
+    summary = seat.submit(load_ctx(), file)
+    for item in summary.items:
+        if item.get("status") == "critic_pending":
+            echo(f"job {item['job_id']}: critic_pending  resume v{item['resume_version_id']}")
+            echo(f"  pdf: {item['pdf']}")
+        else:
+            echo(f"job {item['job_id']}: FAILED {'; '.join(item['errors'][:3])}")
+        for bid, why in (item.get("rejected") or {}).items():
+            echo(f"  rejected rewrite {bid}: {'; '.join(why)}")
+        for why in item.get("rejected_summary") or []:
+            echo(f"  rejected summary: {why}")
+    echo(f"result: {summary.path}")
+    if not summary.ok:
+        raise typer.Exit(1)
+
+
+@tailor_app.command("release")
+def tailor_release(
+    job: int | None = typer.Option(None, "--job", help="One job id."),
+    all_: bool = typer.Option(False, "--all", help="Every 'tailoring' job."),
+) -> None:
+    """Put 'tailoring' jobs back to 'fit' (a seat died or lost its file)."""
+    from jobhunter.tailor import seat
+
+    if job is None and not all_:
+        raise JHError("give --job N or --all")
+    echo(f"released {seat.release(open_db(), job)} job(s)")
+
+
+critic_app = typer.Typer(help="Work with the critic seat.", no_args_is_help=True)
+app.add_typer(critic_app, name="critic")
+
+
+@critic_app.command("prepare")
+def critic_prepare(
+    limit: int = typer.Option(5, "--limit", help="Max resumes for the critic seat."),
+    out: Path | None = typer.Option(None, "--out", help="Where to write critic.in.json."),
+) -> None:
+    """Write the latest verified resume of every 'critic_pending' job for the critic seat."""
+    import json
+
+    from jobhunter.context import load_ctx
+    from jobhunter.critic import seat
+
+    path = seat.prepare(load_ctx(), limit, out)
+    n = len(json.loads(path.read_text(encoding="utf-8"))["items"])
+    echo(f"{n} resume(s) for the critic: {path}" if n else f"nothing to critique: {path}")
+
+
+@critic_app.command("submit")
+def critic_submit(file: Path = typer.Option(..., "--file", help="The seat's critic.out.json.")
+                  ) -> None:
+    """Record the critic's verdicts: pass -> answers_pending; revise -> tailor again or human."""
+    from jobhunter.context import load_ctx
+    from jobhunter.critic import seat
+
+    summary = seat.submit(load_ctx(), file)
+    for item in summary.items:
+        if item["ok"]:
+            echo(f"job {item['job_id']}: {item['verdict']} -> {item['status']}")
+        else:
+            echo(f"resume {item['resume_version_id']}: FAILED {'; '.join(item['errors'])}")
+    echo(f"result: {summary.path}")
+    if not summary.ok:
+        raise typer.Exit(1)
+
+
+answers_app = typer.Typer(help="Work with the answers seat (drafted application answers).",
+                          no_args_is_help=True)
+app.add_typer(answers_app, name="answers")
+
+
+@answers_app.command("prepare")
+def answers_prepare(
+    limit: int = typer.Option(5, "--limit", help="Max jobs for the answers seat."),
+    out: Path | None = typer.Option(None, "--out", help="Where to write answers.in.json."),
+) -> None:
+    """Write the open questions of 'answers_pending' jobs for the answers seat. Jobs with
+    nothing to draft go straight to 'ready'; company forms without a dry run get the command."""
+    import json
+
+    from jobhunter.apply import seat
+    from jobhunter.context import load_ctx
+
+    path = seat.prepare(load_ctx(), limit, out)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    dry = sum(1 for i in data["items"] if i.get("needs_dry_run"))
+    echo(f"{len(data['items'])} job(s) for the answers seat ({dry} need a dry run first),"
+         f" {len(data.get('auto_ready', []))} went straight to ready: {path}")
+
+
+@answers_app.command("submit")
+def answers_submit(file: Path = typer.Option(..., "--file", help="The seat's answers.out.json.")
+                   ) -> None:
+    """Fact-check and store the drafted answers; jobs go to 'ready' (or the human queue)."""
+    from jobhunter.apply import seat
+    from jobhunter.context import load_ctx
+
+    summary = seat.submit(load_ctx(), file)
+    for item in summary.items:
+        if item["ok"]:
+            echo(f"job {item['job_id']}: {item['status']} ({len(item['stored'])} answer(s) stored)")
+            for key, why in item["rejected"].items():
+                echo(f"  rejected {key}: {'; '.join(why)}")
+            if item["unanswered"]:
+                echo(f"  no confident answer for: {'; '.join(item['unanswered'])}")
+        else:
+            echo(f"job {item['job_id']}: FAILED {'; '.join(item['errors'])}")
+    echo(f"result: {summary.path}")
+    if not summary.ok:
+        raise typer.Exit(1)
 
 
 @app.command("verify")
@@ -373,11 +573,12 @@ def _console_approve(summary: dict) -> str:
     return "submit" if choice.strip().lower() in ("y", "yes") else "reject"
 
 
-def _apply_one(ctx, job, dry_run: bool) -> None:
+def _apply_one(ctx, job, dry_run: bool, headless: bool = False) -> None:
     from jobhunter.apply.runner import apply_job
     from jobhunter.config import load_answers
 
-    out = apply_job(ctx, job, load_answers(), approve_fn=_console_approve, force_dry_run=dry_run)
+    out = apply_job(ctx, job, load_answers(), approve_fn=_console_approve, force_dry_run=dry_run,
+                    headless=headless)
     echo(f"job {out.job_id} [{out.mode}]: {out.status}" +
          (f" - {'; '.join(out.reasons)}" if out.reasons else ""))
     if out.artifacts:
@@ -388,21 +589,23 @@ def _apply_one(ctx, job, dry_run: bool) -> None:
 def apply_run(
     job: int = typer.Option(..., "--job", help="Job id with a verified resume."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Force dry_run for this attempt."),
+    headless: bool = typer.Option(False, "--headless", help="No browser window (for seats)."),
 ) -> None:
-    """Fill one company form in a visible browser (mode per adapter; dry_run never submits)."""
+    """Fill one company form in a browser (mode per adapter; dry_run never submits)."""
     from jobhunter.context import load_ctx
 
     ctx = load_ctx()
     row = db.get_job(ctx.conn, job)
     if row is None:
         raise JHError(f"no job {job}")
-    _apply_one(ctx, row, dry_run)
+    _apply_one(ctx, row, dry_run, headless)
 
 
 @apply_app.command("next")
 def apply_next(
     limit: int = typer.Option(5, "--limit"),
     dry_run: bool = typer.Option(False, "--dry-run"),
+    headless: bool = typer.Option(False, "--headless", help="No browser window (for seats)."),
 ) -> None:
     """Work through ready jobs that have a company form."""
     from jobhunter.context import load_ctx
@@ -415,7 +618,7 @@ def apply_next(
     if not rows:
         echo("no ready company-form jobs (run: uv run jh tailor)")
     for row in rows:
-        _apply_one(ctx, row, dry_run)
+        _apply_one(ctx, row, dry_run, headless)
 
 
 @apply_app.command("mode")
@@ -448,6 +651,30 @@ def apply_demote(adapter: str = typer.Argument(...),
     conn = open_db()
     mode = trust.record_error(conn, adapter, settings, reason)
     echo(f"{adapter}: {mode}")
+
+
+@app.command("pack")
+def pack_cmd(
+    job: int | None = typer.Option(None, "--job", help="Only this job (needs a verified resume)."),
+    open_: bool = typer.Option(False, "--open", help="Open the result in your browser."),
+) -> None:
+    """Write an apply page per ready job (resume, answers, links) and output/index.html."""
+    import webbrowser
+
+    from jobhunter.assist.pack import build_pack
+    from jobhunter.config import ConfigInvalid, ConfigMissing, load_answers
+
+    try:
+        companies = load_companies()
+    except (ConfigMissing, ConfigInvalid):
+        companies = None
+    result = build_pack(open_db(), load_answers(), job_id=job, companies=companies)
+    for page in result.packs:
+        echo(f"pack: {page}")
+    echo(f"index: {result.index}  ({len(result.packs)} pack(s))")
+    if open_:
+        webbrowser.open((result.packs[0] if job is not None and result.packs
+                         else result.index).as_uri())
 
 
 @assist_app.command("next")

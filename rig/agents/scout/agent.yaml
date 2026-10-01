@@ -1,6 +1,6 @@
-name: jh-reviewer
+name: jh-scout
 version: "1.0"
-description: "Independent reviewer: verifies claims, enforces honesty and safety boundaries"
+description: "job-hunt runtime seat: scout"
 
 defaults:
   runtime: pi

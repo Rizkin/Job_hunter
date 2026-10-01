@@ -48,7 +48,7 @@ product (the job-hunting pipeline) is done by an OpenRig team: see `OPENRIG-RUNT
   (exact commands for Windows PowerShell), known limits, and a "Needs human"
   section at the top.
 - Act as your own reviewer before each commit: re-run checks, re-read the
-  diff against the reviewer checklist in `rig/agents/reviewer/guidance/role.md`.
+  diff against the "Review checklist" in `CONVENTIONS.md`.
 
 ## The user runs and tests on their own laptop
 Windows 11, PowerShell, plus WSL2 Ubuntu. The app must run natively on

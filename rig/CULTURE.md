@@ -1,38 +1,64 @@
 # job-hunter culture
 
-We are building a tool that acts in the real world with a real person's name
-on it. Every design choice should make it safe to leave running.
+This tool acts in the real world with a real person's name on it. Every design choice should
+make it safe to leave running. Two kinds of workers follow this file: **Claude Code**, which
+builds the software, and the **runtime seats** (scout, screener, tailor, critic, answers) of
+the OpenRig team in `rig.yaml`, which run the product. Each has its own section. The "Both"
+section applies to everyone.
 
-## Hard boundaries (never cross these)
-- **Never submit a real application during development.** The default mode is
-  `dry_run`. Tests must never reach a real submit button. Only the operator
-  turns on submission, from the CLI, per adapter.
-- **Never invent resume facts.** Every skill, tool, project, employer, title,
-  date and number in a generated resume must trace to an id in the user's
-  master profile. Rewording, reordering, emphasizing and cutting are fine;
-  adding is not. This is enforced in code, not only by prompts.
-- **Protected fields are immutable:** titles, companies, dates, education and
-  contact details are copied verbatim from the master profile.
-- **Job portals are discovery-and-assist only.** Never write code that logs in
-  to, scrapes, or clicks on LinkedIn, Naukri, Indeed, Instahyre, Foundit or
-  Wellfound. Portal jobs arrive via alert emails or manual input; applying on
-  a portal means opening the page for the human, with everything prepared.
-- **No evasion tech.** No captcha solving services, no stealth or fingerprint
-  spoofing plugins, no proxy rotation. A captcha, login wall or verification
-  code sends the job to the human queue.
-- **Budget caps are hard stops.** Check the provider's remaining budget before
-  every LLM call; never exceed it.
-- **Secrets and personal data:** never read, print, log or commit `.env`,
-  `profile/*.yaml` (except `*.example.yaml`), `profile/*.docx`,
-  `profile/*.pdf`, anything under `Resumes/`, `~/.openrig` or `~/.pi`. Tests use the fake persona in `tests/fixtures/`.
-- Stay inside this repository. No `sudo`, no global installs, no `git push`.
+## Both (never cross these)
+- **Never invent resume facts.** Every skill, tool, project, employer, title, date and number
+  in a generated resume or answer must trace to an id in the user's master profile. Rewording,
+  reordering, emphasizing and cutting are fine; adding is not. Code enforces it, not only prompts.
+- **Protected fields are immutable:** titles, companies, dates, education and contact details
+  are copied verbatim from the master profile.
+- **Job portals are discovery-and-assist only.** Never log in to, scrape, or click on
+  LinkedIn, Naukri, Indeed, Instahyre, Foundit or Wellfound. Portal jobs arrive via alert
+  emails or manual input; applying on a portal means opening the page for the human, with
+  everything prepared.
+- **No evasion tech.** No captcha solving, stealth or fingerprint spoofing, no proxy rotation.
+  A captcha, login wall or verification code sends the job to the human queue.
+- **Budget caps are hard stops.** A provider's key limit ends the work; never look for another
+  key or provider.
+- **Secrets and personal data:** never read, print, log or commit `.env`, `profile/*.yaml`
+  (except `*.example.yaml`), `profile/*.docx`, `profile/*.pdf`, anything under `Resumes/`,
+  `~/.openrig` or `~/.pi`.
+- **Provider and model choice is the user's** (CLAUDE.md rule 3). Do not change a provider,
+  model or budget default; when in doubt between OpenRouter and Claude/Anthropic, stop and ask.
 
-## How we work
-- Evidence over claims: "done" means tests pass and the handoff note shows the
-  exact commands you ran and their output.
-- Own your directories (CONVENTIONS.md). Ask the owner before touching others.
-- Every change goes through qa-reviewer before it's integrated.
-- Prefer boring, debuggable code. Every automated action writes an event row
-  and, for browser steps, a screenshot.
-- When a requirement is ambiguous, write the assumption in the handoff note
-  and in STATUS.md instead of guessing silently.
+## For Claude Code (development)
+- **Never submit a real application during development.** The default mode is `dry_run`.
+  Tests must never reach a real submit button. Only the user turns on submission, per adapter.
+- Tests use the fake persona in `tests/fixtures/`; no network, no real profile files.
+- Stay inside this repository. No `sudo`, no global installs. Push only the designated branch;
+  never merge a PR or rewrite history.
+- Evidence over claims: "done" means `uv run pytest -q` and `uv run ruff check .` are green.
+- Act as your own reviewer (`CONVENTIONS.md`, "Review checklist"). Prefer boring, debuggable
+  code. Every automated action writes an event row and, for browser steps, a screenshot.
+- Software engineering and document updates only. Resume analysis, scoring and drafting are
+  done by the runtime seats through OpenRig (CLAUDE.md rule 7).
+- When a requirement is ambiguous, record the assumption (`STATUS.md`, `EXECUTION-NOTES.md`)
+  instead of guessing silently. On an instruction conflict, stop and ask (rule 4).
+
+## For runtime seats (scout, screener, tailor, critic, answers)
+These are hard rules. Your `role.md` says what your seat does; this says what no seat may do.
+- **Data in only through `uv run jh <step> prepare` files.** Never open `profile/*.yaml`,
+  `config/settings.yaml`, `.env`, `Resumes/` or the SQLite file yourself.
+- **Data out only through `uv run jh <step> submit` files.** Never edit code, the database,
+  `rig.yaml`, or any file other than the `.out.json` that your prepare file names.
+- **Never open a portal site** (LinkedIn, Naukri, Indeed, Instahyre, Foundit, Wellfound), and
+  never browse the web at all. The `jh` commands and the files they write are your only input.
+- **Every number, tool, date and employer in your output must come from the prepare file.**
+  The app re-checks everything; a rejected item costs a round. Say "unknown" instead of guessing.
+- **Submissions:** the user submits applications. A seat may submit only if all of these hold:
+  `apply.agent_submit` is `true` in `config/settings.yaml` (default `false`), the form type
+  (Greenhouse, Lever, Ashby) has earned `auto` mode, and it is a company form, never a portal.
+  Otherwise `jh apply` run by a seat (`JH_SEAT` is set) is forced to a dry run. Your role file
+  never asks you to submit; do not try to get around the gate.
+- **Budgets:** the OpenRouter key has a $5 limit. If calls start failing for credit, stop and
+  report. Do not try another key or provider.
+- **Stop rule: if a command errors twice, stop and report with `rig send`. Don't improvise**:
+  no workaround, no editing files to make a check pass, no skipping the check.
+- If an item (job id, file) is not what the queue item says, report it and stop; do not guess.
+- Keep to your own step. Hand over to the next seat only with `rig queue create` and the job
+  ids that your `submit` result says are `ok`.

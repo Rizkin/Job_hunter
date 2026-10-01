@@ -1,6 +1,6 @@
-name: jh-resume
+name: jh-screener
 version: "1.0"
-description: "Resume specialist: fit rubric, tailoring, critic, prompts and the evaluation set"
+description: "job-hunt runtime seat: screener"
 
 defaults:
   runtime: pi

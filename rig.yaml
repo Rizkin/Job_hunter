@@ -1,54 +1,57 @@
-# job-hunter — an OpenRig team of three Pi seats that BUILDS the job-hunter
-# app. Each seat can use any Pi provider: openrouter, anthropic or openai
-# (mix freely). The app itself later uses OpenRouter, Claude and OpenAI APIs.
+# job-hunt: the OpenRig team that RUNS the job-hunter app (Claude Code builds the app;
+# see OPENRIG-RUNTIME.md). One Pi agent per pipeline step. Each seat talks to the app
+# only through `uv run jh ...` commands and hands work to the next seat with `rig queue`.
 #
-# Before launching, set the models (full Pi ids, provider first):
-#   pi --list-models openrouter   # or: anthropic, openai
-#   scripts/set-models.sh <owner-model> <resume-model> <reviewer-model>
-# e.g. anthropic/<claude-model> openrouter/<vendor>/<model> openai/<gpt-model>
+# Models are OpenRouter ids chosen in OPENRIG-RUNTIME.md section 2 (cost-sensitive, tailor and
+# critic from different vendors). Changing one is the user's call (CLAUDE.md rule 3):
+#   pi --list-models openrouter
+#   scripts/set-models.sh <scout> <screener> <tailor> <critic> <answers>
 version: "0.2"
-name: job-hunter
+name: job-hunt
 summary: >
-  Owner/builder + resume specialist + independent reviewer, building a
-  job discovery, fit scoring, resume tailoring and assisted-apply pipeline.
+  Runtime team of five seats: scout (discovery), screener (fit scores), tailor (resume
+  rewording), critic (cross-check), answers (application-question drafts).
 culture_file: rig/CULTURE.md
 
 pods:
-  - id: build
-    label: Build
+  - id: pipeline
+    label: Pipeline
     members:
-      - id: owner
-        agent_ref: "local:rig/agents/owner"
+      - id: scout
+        agent_ref: "local:rig/agents/scout"
         runtime: pi
-        model: REPLACE_OWNER_MODEL
+        model: openrouter/deepseek/deepseek-v4.1-flash
         profile: default
         cwd: "."
-      - id: resume
-        agent_ref: "local:rig/agents/resume"
+      - id: screener
+        agent_ref: "local:rig/agents/screener"
         runtime: pi
-        model: REPLACE_RESUME_MODEL
+        model: openrouter/deepseek/deepseek-v4.1-flash
+        profile: default
+        cwd: "."
+      - id: tailor
+        agent_ref: "local:rig/agents/tailor"
+        runtime: pi
+        model: openrouter/deepseek/deepseek-v4-pro
+        profile: default
+        cwd: "."
+      - id: critic
+        # A different vendor than the tailor, so the cross-check catches different mistakes.
+        agent_ref: "local:rig/agents/critic"
+        runtime: pi
+        model: openrouter/z-ai/glm-5.3
+        profile: default
+        cwd: "."
+      - id: answers
+        agent_ref: "local:rig/agents/answers"
+        runtime: pi
+        model: openrouter/qwen/qwen3.8-flash
         profile: default
         cwd: "."
     edges:
-      - { kind: delegates_to,      from: owner,  to: resume }
-      - { kind: collaborates_with, from: resume, to: owner }
-      - { kind: escalates_to,      from: resume, to: owner }
-
-  - id: qa
-    label: Independent review
-    members:
-      - id: reviewer
-        agent_ref: "local:rig/agents/reviewer"
-        runtime: pi
-        # Different model family from the builders, so reviews catch
-        # different mistakes.
-        model: REPLACE_REVIEWER_MODEL
-        profile: default
-        cwd: "."
-    edges: []
-
-edges:
-  - { kind: delegates_to, from: build.owner,  to: qa.reviewer }
-  - { kind: delegates_to, from: build.resume, to: qa.reviewer }
-  - { kind: can_observe,  from: qa.reviewer,  to: build.owner }
-  - { kind: can_observe,  from: qa.reviewer,  to: build.resume }
+      - { kind: delegates_to,      from: scout,    to: screener }
+      - { kind: delegates_to,      from: screener, to: tailor }
+      - { kind: delegates_to,      from: tailor,   to: critic }
+      - { kind: delegates_to,      from: critic,   to: answers }
+      # "revise" verdicts go back to the tailor (max 2 rounds)
+      - { kind: collaborates_with, from: critic,   to: tailor }

@@ -160,6 +160,9 @@ class FillResult:
     low_confidence: list[str] = field(default_factory=list)
     blockers: list[str] = field(default_factory=list)
     screenshots: list[str] = field(default_factory=list)
+    # fields the app could not answer with confidence (unknown required + optional + low
+    # confidence); stored on the application so the answers seat can draft them
+    unknown_fields: list[FieldInfo] = field(default_factory=list)
 
     @property
     def needs_human(self) -> bool:
@@ -254,9 +257,11 @@ def fill_form(page, spec: AdapterSpec, resolver: Resolver, arts: Artifacts,
         label = f.label or f.name or f"field {f.idx}"
         if answer is None:
             (result.unknown_required if f.required else result.unknown_optional).append(label)
+            result.unknown_fields.append(f)
             continue
         if answer.confidence < confidence_threshold:
             result.low_confidence.append(f"{label} ({answer.confidence:.2f})")
+            result.unknown_fields.append(f)
             if f.required:
                 continue
         loc = page.locator(f"[data-jh-idx='{f.idx}']")
