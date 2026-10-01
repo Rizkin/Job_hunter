@@ -111,3 +111,14 @@ def test_finish_submit_summary(tmp_path):
     assert summary.path.exists() and not summary.ok
     assert summary.counts() == {"fit": 2, "failed": 1}
     assert seatio.finish_submit(out, "score", [{"job_id": 1, "ok": True}]).ok
+
+
+def test_two_prepares_in_the_same_second_never_share_a_file(persona_home, monkeypatch):
+    monkeypatch.setattr(seatio, "stamp", lambda: "20261001-100000")
+    first = seatio.write_in("tailor", "tailor", [{"job_id": 1}], "")
+    second = seatio.write_in("tailor", "tailor", [{"job_id": 2}], "")
+    assert first.name == "20261001-100000-tailor.in.json"
+    assert second.name == "20261001-100000-tailor-2.in.json"
+    assert json.loads(first.read_text(encoding="utf-8"))["items"] == [{"job_id": 1}]
+    out = second.with_name(second.name.replace(".in.json", ".out.json"))
+    assert seatio.write_result(out, "tailor", []).name == "20261001-100000-tailor-2.result.json"

@@ -51,7 +51,14 @@ def write_in(seat: str, kind: str, items: list[dict[str, Any]], instructions: st
                                 "seat": seat, "instructions": instructions}
     envelope.update(extra or {})
     envelope["items"] = items
-    path = Path(out) if out else work_dir(seat) / f"{stamp()}-{kind}.in.json"
+    if out:
+        path = Path(out)
+    else:
+        base, n = f"{stamp()}-{kind}", 1
+        path = work_dir(seat) / f"{base}.in.json"
+        while path.exists():          # two prepares within one second must not share a file
+            n += 1
+            path = work_dir(seat) / f"{base}-{n}.in.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(envelope, indent=2, ensure_ascii=False), encoding="utf-8")
     return path
