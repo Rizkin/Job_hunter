@@ -103,7 +103,21 @@ returns the jobs to the queue.
   run` for company forms (supervised: you type `y`). You submit; seats don't.
 - Cost: `uv run jh budget` and the OpenRouter activity page.
 
-## 9. Stop
+## 9. Daily schedule for the scout
+A cron line sends the scout its job each morning (here 07:45 local time). The rig daemon must
+be up (section 6) and cron running in WSL.
+```bash
+sudo service cron start                       # WSL without systemd; needed after each wsl --shutdown
+crontab -e
+# add:
+45 7 * * * /bin/bash -lc 'cd ~/code/job-hunter && rig send scout@job-hunt "run discovery"' >> ~/code/job-hunter/data/logs/cron.log 2>&1
+```
+Windows does not start WSL by itself. To start it for you, make a Task Scheduler task at
+07:40 that runs `wsl.exe -d Ubuntu -- bash -lc "sudo service cron start; cd ~/code/job-hunter && rig daemon start --no-kernel && rig up rig.yaml"`
+(add `NOPASSWD` for `service cron start` in sudoers, or enable systemd in `/etc/wsl.conf`).
+Laptop awake and plugged in (Power settings: sleep "Never" on AC).
+
+## 10. Stop
 ```bash
 rig down job-hunt --snapshot && rig daemon stop
 ```
