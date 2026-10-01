@@ -143,7 +143,8 @@ def test_claude_md_keeps_the_non_negotiable_rules():
     assert "Software development, including code review, tests, docs and PRs: Claude Code." in text
     assert "OpenRig is not used for development." in text
     assert "Running the product: an OpenRig runtime team" in text
-    assert "seats never" in text and "submit applications" in text
+    assert "`apply.agent_submit`" in text and "(off by default)" in text
+    assert "never on portals" in text
     assert "STOP and get" in text and "user confirmation" in text
     assert "kept for reference only" not in text
     assert "only for software engineering and document updates" in text

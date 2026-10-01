@@ -1,7 +1,7 @@
-# OpenRig runtime design (DRAFT: needs the user's approval)
+# OpenRig runtime design
 
-Status: proposal only. Nothing in this file is built yet. Section 10 lists the
-decisions to approve or change before any code is written.
+Status: decisions approved by the user on 1 Oct 2026 (section 10). Nothing in this file is
+built yet. The step-by-step build plan is `IMPLEMENTATION-PLAN.md`.
 
 ## 1. Who does what
 
@@ -9,20 +9,35 @@ decisions to approve or change before any code is written.
 |---|---|---|
 | Building the software | Claude Code | code, tests, code review, docs, PRs |
 | Running the product | OpenRig runtime team | discover, screen, tailor, cross-check, draft answers |
-| Final decisions | You | approve resumes, approve every submission, apply on portals |
+| Final decisions | You | approve resumes; submit applications (agents may submit later, see section 6) |
 
 ## 2. Seats (one OpenRig agent per step)
 
-| Seat | Job | Model need | Model (you choose) |
-|---|---|---|---|
-| scout | run discovery, start screening batches | cheapest | REPLACE |
-| screener | fit-score JDs that passed the rule filters | cheap, good at JSON | REPLACE |
-| tailor | reword bullets and the summary for a JD | strong writer | REPLACE |
-| critic | cross-check the tailored resume against the JD | strong, a different vendor than the tailor | REPLACE |
-| answers | draft answers to application questions | cheap or mid | REPLACE |
+Models were chosen by Claude Code at the user's request: cost-sensitive, non-US vendors for the
+expensive seats, tool-calling support (OpenRig's Pi agents need it), tailor and critic from
+different vendors. Prices are OpenRouter list prices per 1M input / output tokens, read from
+`openrouter.ai/api/v1/models` on 1 Oct 2026. They change often.
 
-Model ids are Pi ids: `openrouter/<vendor>/<model>`, `anthropic/<model>` or
-`openai/<model>` (list them with `pi --list-models openrouter`).
+| Seat | Job | Model (OpenRouter id) | Vendor | Price in / out | Fallback if quality is short |
+|---|---|---|---|---|---|
+| scout | run discovery, start screening batches | `deepseek/deepseek-v4.1-flash` | DeepSeek (CN) | $0.03 / $0.50 | `qwen/qwen3.8-flash` |
+| screener | fit-score JDs that passed the rule filters | `deepseek/deepseek-v4.1-flash` | DeepSeek (CN) | $0.03 / $0.50 | `qwen/qwen3.8-flash` |
+| tailor | reword bullets and the summary for a JD | `deepseek/deepseek-v4-pro` | DeepSeek (CN) | $0.209 / $0.418 | `deepseek/deepseek-v4-pro-0813` ($0.66 / $1.98) |
+| critic | cross-check the tailored resume against the JD | `z-ai/glm-5.3` | Z.ai (CN) | $0.222 / $3.39 | `qwen/qwen3.7-plus` ($0.32 / $1.28) or `mistralai/mistral-medium-3-5` (FR, $1.5 / $7.5) |
+| answers | draft answers to application questions | `qwen/qwen3.8-flash` | Alibaba Qwen (CN) | $0.15 / $0.47 | `minimax/minimax-m3` ($0.30 / $1.20) |
+
+For comparison, US models at similar strength: `anthropic/claude-sonnet-5.5` $2 / $10,
+`openai/gpt-6-sol` $2 / $10.
+
+Notes:
+- Pi model ids are `openrouter/<OpenRouter id>`. Confirm each with `pi --list-models openrouter`;
+  Pi's list can lag OpenRouter's.
+- Quality is not proven by price. The pilot (Phase 3) checks it: `jh eval --live` for the
+  screener, and you read the first resumes and critiques.
+- `z-ai/glm-5.3` is a reasoning model. Its hidden reasoning tokens bill as output, so the
+  critic can cost 2-3x the estimate below. Switch to the fallback if it does.
+- Your profile slices and JDs are sent to these vendors' models through OpenRouter. OpenRouter's
+  provider routing can restrict which hosts serve them, if you want that.
 
 ## 3. Flow
 
@@ -34,14 +49,14 @@ scout -> screener        (queue item: "screen up to 20 jobs")
                + keyword pre-score; obvious no-fits never reach a model
   screener:    jh score prepare -> writes the rubric JSON -> jh score submit
   code after:  every claimed match must cite a real profile id, else it is dropped
-screener -> tailor       (queue item: a batch of fit jobs)
+screener -> tailor       (queue item: up to 5 fit jobs)
   code first:  deterministic selection (which bullets, skills, keyword budget)
   tailor:      jh tailor prepare -> writes rewrites JSON -> jh tailor submit
   code after:  verifier on every rewrite, DOCX + PDF render, verifier on the files
-tailor -> critic
+tailor -> critic         (queue item: up to 5 resumes)
   critic:      jh critic prepare -> writes the verdict JSON -> jh critic submit
                "revise" goes back to the tailor (max 2 rounds), else the human queue
-critic (pass) -> answers
+critic (pass) -> answers (queue item: up to 5 jobs)
   answers:     company forms: jh apply run --dry-run --headless (reads the questions,
                never submits); then jh answers prepare -> drafts JSON -> jh answers submit
                low-confidence answers go to the human queue
@@ -55,9 +70,9 @@ critic (pass) -> answers
 - The rule prefilter and the keyword pre-score.
 - Evidence-id validation of fit scores.
 - The resume verifier: no invented tools, numbers or dates, protected fields copied
-  verbatim, no stuffing, page limit.
+  verbatim, no stuffing, page limit. Drafted answers get the same fact check.
 - DOCX/PDF rendering and sha256 fingerprints.
-- The dry-run submit guard. Supervised submissions stay human-approved.
+- The dry-run submit guard and the agent-submission gate (section 6).
 - The SQLite DB is the single source of truth. Seats change it only through `jh` commands.
 
 ## 5. New `jh` commands (Phase 1)
@@ -66,8 +81,8 @@ critic (pass) -> answers
 |---|---|
 | `jh score prepare --limit N --out F` | runs the prefilter and pre-score, writes JD + profile slice + JSON schema for the survivors |
 | `jh score submit --file F` | validates each rubric, records fit / archived |
-| `jh tailor prepare --job N --out F` | selection plan: bullets to reword, allowed tools per bullet, keyword budget; says "cached" when the cluster is already done |
-| `jh tailor submit --job N --file F` | checks every rewrite, renders, verifies, records the resume version |
+| `jh tailor prepare --limit N --out F` | selection plan per job: bullets to reword, allowed tools per bullet, keyword budget, critic feedback; says "cached" when the cluster is already done |
+| `jh tailor submit --file F` | checks every rewrite, renders, verifies, records the resume version |
 | `jh critic prepare` / `submit` | resume text + JD in, verdict out |
 | `jh answers prepare` / `submit` | open questions + facts in, drafts with a confidence score out |
 | `jh apply run --dry-run --headless` | dry run without a window, for the answers seat |
@@ -75,81 +90,81 @@ critic (pass) -> answers
 | `jh doctor` | also checks the runtime rig: seats present, model ids set, tailor and critic from different vendors |
 
 The existing direct-API commands (`jh score`, `jh tailor` with the models in
-`config/settings.yaml`) stay as the offline/test path.
+`config/settings.yaml`) stay as the offline/test path and the per-seat fallback (decision 6).
 
 ## 6. Rules for runtime seats (`rig/CULTURE.md`, rewritten in Phase 2)
 
 - Data in only through `jh … prepare` files. Seats never open `profile/*.yaml`,
   `.env` or `Resumes/` themselves.
 - Data out only through `jh … submit` files. Seats never edit code, the DB or other files.
-- Seats never submit an application and never open a portal site.
-- Budgets: each provider key has a credit limit (OpenRouter key limit, Anthropic and
-  OpenAI console limits). A seat stops when its key runs out.
-- `jh apply` refuses anything but a dry run when `JH_SEAT` is set in the seat's
-  environment. To verify in Phase 2: how OpenRig passes environment variables to seats.
+- Seats never open a portal site (LinkedIn, Naukri, Indeed, Instahyre, Foundit, Wellfound).
+- Submissions: at first you submit everything. Agents may submit later, as an
+  experiment, only when all of these hold:
+  - you set `apply.agent_submit: true` in `config/settings.yaml` (default `false`);
+  - the form type (Greenhouse, Lever or Ashby) has earned `auto` mode through your clean
+    supervised approvals;
+  - it is a company form, never a portal.
+  Otherwise `jh apply` run by a seat (detected via `JH_SEAT`) is forced to a dry run.
+- Budgets: $5 credit limit per provider key, set on the provider's site. A seat stops when its
+  key runs out. All seats share one OpenRouter key.
 
 ## 7. Where it runs
 
-OpenRig needs WSL2 (tmux + the rig daemon). The runtime home is `~/code/job-hunter` in
-WSL, on the Linux filesystem, because SQLite is unreliable on `/mnt/d`. Your profile
-files are copied there. From Windows you browse the output at
-`\\wsl$\Ubuntu\home\<you>\code\job-hunter\output` and open the review UI at
-http://localhost:8765 (`jh ui` running in WSL). Development stays in `D:\Job_hunter`
-(Claude Code + tests).
+OpenRig needs WSL2 (tmux + the rig daemon). The runtime home is `~/code/job-hunter` in WSL, on
+the Linux filesystem, because SQLite is unreliable on `/mnt/d`. Your profile files are copied
+there. From Windows you browse the output at `\\wsl$\Ubuntu\home\<you>\code\job-hunter\output`
+and open the review UI at http://localhost:8765 (`jh ui` running in WSL). Development stays in
+`D:\Job_hunter` (Claude Code + tests).
 
-## 8. Cost estimate per 100 discovered jobs
+## 8. Cost estimate per 100 discovered jobs (chosen models)
 
 Assumptions, to be replaced by the pilot's real numbers:
 - 50 of 100 jobs reach the screener; 12 are tailored; 20% need one revision.
-- Each queue item carries about 10k input tokens of agent overhead (the agent's own
-  instructions, the role file, command output). The real figure is unknown until the pilot.
-- Example prices, not quotes: cheap model $0.30 / $1.20 and strong model $3 / $15 per
-  1M input / output tokens.
+- Each queue item carries about 10k input tokens of agent overhead. The real figure is unknown
+  until the pilot.
 
 | Seat | Batch per queue item | Tokens (in / out) | Cost |
 |---|---|---|---|
-| screener (cheap) | 20 JDs | ~135k / 20k | ~$0.07 |
-| tailor (strong) | 5 jobs | ~55k / 18k | ~$0.43 |
-| critic (strong) | 5 resumes | ~85k / 7k | ~$0.36 |
-| answers (cheap) | 5 jobs | ~55k / 12k | ~$0.03 |
-| scout (cheap) | per run | ~20k / 2k | ~$0.01 |
-| **Total** | | | **~$0.90 per 100 jobs, about $0.075 per tailored application** |
+| scout | per run | ~20k / 2k | ~$0.002 |
+| screener | 20 JDs | ~135k / 20k | ~$0.014 |
+| tailor | 5 jobs | ~55k / 18k | ~$0.019 |
+| critic | 5 resumes | ~85k / 7k (+ reasoning) | ~$0.04 (up to ~$0.09) |
+| answers | 5 jobs | ~55k / 12k | ~$0.014 |
+| **Total** | | | **~$0.09-0.14 per 100 jobs, about $0.01 per tailored application** |
 
-For comparison:
-- One queue item per job (no batching): about $1.70 per 100 jobs.
-- Today's direct-API path: about $0.40 per 100 jobs (~$0.035 per application). Agents
-  cost more because every queue item also carries the agent's own instructions.
-- At 500 tailored applications per week: roughly $37/week with batched agents vs
-  $17/week direct. Tailor and critic dominate, so a mid-priced model there halves it.
+- One $5 OpenRouter key covers roughly 3,500-5,500 discovered jobs, or 400-650 tailored
+  applications.
+- With the US models above for tailor and critic, the same 100 jobs cost about $0.57,
+  roughly 5x more.
 
 ## 9. Build phases
 
+The task-by-task breakdown is in `IMPLEMENTATION-PLAN.md`.
+
 | Phase | What | Who | Starts after |
 |---|---|---|---|
-| 0 | This document + corrected rule text (`CLAUDE.md`, `PROJECT.md`) | Claude Code | now |
-| 1 | prepare/submit commands, headless dry run, stored answers, `jh pack`, doctor checks, tests with fake seat outputs | Claude Code | your approval of this document |
+| 0 | This document, the plan, corrected rule text | Claude Code | done (PR #3) |
+| 1 | prepare/submit commands, headless dry run, stored answers, agent-submit gate, `jh pack`, doctor checks, tests with fake seat outputs | Claude Code | your go |
 | 2 | `rig.yaml` for the 5 seats, a `role.md` per seat, runtime `CULTURE.md`, launch steps in `README-OPENRIG.md`, model-setting script | Claude Code | Phase 1 merged |
 | 3 | Pilot: 20 real jobs end to end; measure tokens, cost and quality | you run it, Claude Code fixes | Phase 2 merged |
-| 4 | Tune batch sizes and models; daily schedule for the scout | Claude Code + you | the pilot |
+| 4 | Tune batch sizes and models; daily schedule for the scout; agent-submission experiment | Claude Code + you | the pilot |
 
 Retired in Phase 2: the build-team seats in the current `rig.yaml` (owner, resume,
 reviewer). The reviewer checklist that Claude Code uses moves into `CONVENTIONS.md`.
 
-Details to verify against your installed OpenRig version in Phase 2 (`rig spec
-preflight`): queue commands used between seats, a critic -> tailor edge for revisions,
-and passing `JH_SEAT` to seats.
+Details to verify against your installed OpenRig version in Phase 2 (`rig spec preflight`):
+queue commands used between seats, a critic -> tailor edge for revisions, and passing
+`JH_SEAT` to seats.
 
-## 10. Decisions for you
+## 10. Decisions (approved by the user, 1 Oct 2026)
 
-1. Seats: scout, screener, tailor, critic, answers. OK? (The scout's work is mostly
-   deterministic, so it can run on the cheapest model.)
-2. Models per seat: you choose. Send the Pi ids, or tell me "cheap" / "strong" per seat.
-3. Batch sizes: screener 20, tailor 5, critic 5, answers 5 per queue item, tuned after
-   the pilot. OK?
-4. Agents never submit: every submission is yours (`jh ui`, supervised `jh apply run`,
-   `jh assist`, `jh pack`). OK?
-5. Run location: WSL (`~/code/job-hunter`), Windows for viewing. OK?
-6. Fallback: if the pilot shows a seat costs too much, may that seat call the app's
-   direct API instead (same model, set in `config/settings.yaml`)? Only with your OK
-   per seat.
-7. Budgets: the credit limit you want on each provider key.
+1. Seats: scout, screener, tailor, critic, answers. Approved.
+2. Models: chosen by Claude Code (section 2): cost-sensitive, non-US vendors for the
+   expensive seats. Any change goes back to the user (CLAUDE.md rule 3).
+3. Batch sizes: screener 20; tailor, critic and answers 5 per queue item. Approved.
+4. Submissions: both, as an experiment. You submit first; agents later, only through the
+   gate in section 6.
+5. Run location: WSL, Windows for viewing. Approved.
+6. Fallback to the direct API per seat if the pilot shows it is too expensive: approved, with
+   your OK per seat.
+7. Budgets: $5 credit limit per key for now.

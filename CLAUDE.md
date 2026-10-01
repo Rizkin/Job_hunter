@@ -9,9 +9,10 @@ product (the job-hunting pipeline) is done by an OpenRig team: see `OPENRIG-RUNT
 2. Running the product: an OpenRig runtime team (design: `OPENRIG-RUNTIME.md`) with
    one seat per step: scout, screener, tailor, critic, answers. Each seat runs on a
    model the user chooses (OpenRouter, Anthropic or OpenAI); the critic is a different
-   vendor than the tailor. Seats use the app only through `jh` commands, the app's
-   deterministic checks (verifier, dry-run submit guard) stay in code, and seats never
-   submit applications.
+   vendor than the tailor. Seats use the app only through `jh` commands, and the app's
+   deterministic checks (verifier, dry-run submit guard) stay in code. The user submits
+   applications. Seats may submit only when the user turns on `apply.agent_submit`
+   (off by default), only on company forms in earned `auto` mode, never on portals.
 3. Which model or provider each seat or app task uses is the user's decision. If there
    is any doubt between OpenRouter and Claude/Anthropic (or any provider), STOP and get
    user confirmation before changing code, defaults or settings.
