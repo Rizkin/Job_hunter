@@ -527,11 +527,12 @@ def _console_approve(summary: dict) -> str:
     return "submit" if choice.strip().lower() in ("y", "yes") else "reject"
 
 
-def _apply_one(ctx, job, dry_run: bool) -> None:
+def _apply_one(ctx, job, dry_run: bool, headless: bool = False) -> None:
     from jobhunter.apply.runner import apply_job
     from jobhunter.config import load_answers
 
-    out = apply_job(ctx, job, load_answers(), approve_fn=_console_approve, force_dry_run=dry_run)
+    out = apply_job(ctx, job, load_answers(), approve_fn=_console_approve, force_dry_run=dry_run,
+                    headless=headless)
     echo(f"job {out.job_id} [{out.mode}]: {out.status}" +
          (f" - {'; '.join(out.reasons)}" if out.reasons else ""))
     if out.artifacts:
@@ -542,21 +543,23 @@ def _apply_one(ctx, job, dry_run: bool) -> None:
 def apply_run(
     job: int = typer.Option(..., "--job", help="Job id with a verified resume."),
     dry_run: bool = typer.Option(False, "--dry-run", help="Force dry_run for this attempt."),
+    headless: bool = typer.Option(False, "--headless", help="No browser window (for seats)."),
 ) -> None:
-    """Fill one company form in a visible browser (mode per adapter; dry_run never submits)."""
+    """Fill one company form in a browser (mode per adapter; dry_run never submits)."""
     from jobhunter.context import load_ctx
 
     ctx = load_ctx()
     row = db.get_job(ctx.conn, job)
     if row is None:
         raise JHError(f"no job {job}")
-    _apply_one(ctx, row, dry_run)
+    _apply_one(ctx, row, dry_run, headless)
 
 
 @apply_app.command("next")
 def apply_next(
     limit: int = typer.Option(5, "--limit"),
     dry_run: bool = typer.Option(False, "--dry-run"),
+    headless: bool = typer.Option(False, "--headless", help="No browser window (for seats)."),
 ) -> None:
     """Work through ready jobs that have a company form."""
     from jobhunter.context import load_ctx
@@ -569,7 +572,7 @@ def apply_next(
     if not rows:
         echo("no ready company-form jobs (run: uv run jh tailor)")
     for row in rows:
-        _apply_one(ctx, row, dry_run)
+        _apply_one(ctx, row, dry_run, headless)
 
 
 @apply_app.command("mode")

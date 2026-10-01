@@ -58,11 +58,13 @@ def _record_application(conn, job, mode, status, resume_id, screenshot, arts, fi
     with conn:
         cur = conn.execute(
             "INSERT INTO applications(job_id, portal, ats, mode, status, submitted_at, screenshot,"
-            " resume_version_id, notes, artifacts_dir, fields_json)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            " resume_version_id, notes, artifacts_dir, fields_json, unknown_fields_json)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
             (job["id"], job["portal"], job["ats"], mode, status,
              time.strftime("%Y-%m-%d %H:%M:%S") if submitted else None, screenshot, resume_id,
-             notes, arts, json.dumps(fill.filled if fill else [])),
+             notes, arts, json.dumps(fill.filled if fill else []),
+             json.dumps([{"label": f.label or f.name, "type": f.type, "options": f.options,
+                          "required": f.required} for f in (fill.unknown_fields if fill else [])])),
         )
     return int(cur.lastrowid or 0)
 
