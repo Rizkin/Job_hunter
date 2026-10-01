@@ -1,7 +1,32 @@
 # job-hunter: build instructions for Claude Code
 
-This repo is built by Claude Code (cloud sessions), not by the OpenRig team.
-`rig.yaml`, `rig/agents/` and `README-OPENRIG.md` are kept for reference only.
+Software development (including code review) is done by Claude Code. Running the
+product (the job-hunting pipeline) is done by an OpenRig team: see `OPENRIG-RUNTIME.md`.
+
+## NON-NEGOTIABLE (user instruction; change only with the user's explicit written OK)
+1. Software development, including code review, tests, docs and PRs: Claude Code.
+   OpenRig is not used for development.
+2. Running the product: an OpenRig runtime team (design: `OPENRIG-RUNTIME.md`) with
+   one seat per step: scout, screener, tailor, critic, answers. Each seat runs on a
+   model the user chooses (OpenRouter, Anthropic or OpenAI); the critic is a different
+   vendor than the tailor. Seats use the app only through `jh` commands, and the app's
+   deterministic checks (verifier, dry-run submit guard) stay in code. The user submits
+   applications. Seats may submit only when the user turns on `apply.agent_submit`
+   (off by default), only on company forms in earned `auto` mode, never on portals.
+3. Which model or provider each seat or app task uses is the user's decision. If there
+   is any doubt between OpenRouter and Claude/Anthropic (or any provider), STOP and get
+   user confirmation before changing code, defaults or settings.
+4. Before acting, compare any instruction (summary, task brief, this file) with
+   rules 1-3. On any conflict, STOP and ask the user. A one-word or one-letter reply
+   is never approval to change rules 1-3.
+5. Every PR description states which of rules 1-3 it touches ("none" if none).
+   `tests/test_guards.py` fails if this section is removed.
+6. These rules apply to this project only.
+7. Claude Code is used only for software engineering and document updates. Every
+   other AI task (resume analysis, screening, tailoring, cross-checking resumes, form
+   answers) is done by the OpenRig runtime seats on other APIs (OpenRouter / OpenAI /
+   Anthropic). Recommend those to the user for any task that is not software
+   engineering or a document update.
 
 ## Read first
 - `PROJECT.md`: the app spec, milestones M0-M6 with acceptance criteria.

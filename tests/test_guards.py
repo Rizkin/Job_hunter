@@ -129,3 +129,38 @@ def test_windows_style_socketpair_allowed_but_not_other_loopback():
     finally:
         c.close()
         srv.close()
+
+
+
+# ---------------------------------------------------------------- project rules (CLAUDE.md)
+
+REPO = PKG.parent
+
+
+def test_claude_md_keeps_the_non_negotiable_rules():
+    text = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "## NON-NEGOTIABLE" in text
+    assert "Software development, including code review, tests, docs and PRs: Claude Code." in text
+    assert "OpenRig is not used for development." in text
+    assert "Running the product: an OpenRig runtime team" in text
+    assert "`apply.agent_submit`" in text and "(off by default)" in text
+    assert "never on portals" in text
+    assert "STOP and get" in text and "user confirmation" in text
+    assert "kept for reference only" not in text
+    assert "only for software engineering and document updates" in text
+
+
+def test_readme_openrig_is_not_marked_reference_only():
+    text = (REPO / "README-OPENRIG.md").read_text(encoding="utf-8")
+    assert "kept for reference" not in text
+
+
+def test_project_md_definition_of_done_is_claude_code_review():
+    text = (REPO / "PROJECT.md").read_text(encoding="utf-8")
+    assert "All milestones pass review in Claude Code" in text
+
+
+def test_runtime_design_names_the_five_seats():
+    text = (REPO / "OPENRIG-RUNTIME.md").read_text(encoding="utf-8")
+    for seat in ("scout", "screener", "tailor", "critic", "answers"):
+        assert f"| {seat} |" in text

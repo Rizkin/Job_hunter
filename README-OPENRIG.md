@@ -1,5 +1,9 @@
 # Building job-hunter with OpenRig (Windows laptop, WSL2, Cursor)
 
+> Status: this file describes an earlier plan in which OpenRig built the app. Decided
+> since: Claude Code builds the app and OpenRig runs it (see `OPENRIG-RUNTIME.md`).
+> This file will be rewritten for the runtime team in Phase 2 of that plan.
+
 Validated against @openrig/cli 0.6.0 and Pi 0.87.1: `rig spec preflight`
 passes and all three seats launch with their roles.
 
@@ -15,8 +19,6 @@ source ~/.bashrc && nvm install 22
 curl -LsSf https://astral.sh/uv/install.sh | sh
 npm install -g @openrig/cli @earendil-works/pi-coding-agent
 ```
-> Note: the build now runs in Claude Code cloud sessions (see CLAUDE.md). This file is kept for reference.
-
 Keep the project at `~/code/job-hunter` (Linux filesystem, not `/mnt/c`).
 Copy it over from Windows (includes your git-ignored profile files):
 ```bash
