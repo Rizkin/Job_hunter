@@ -5,11 +5,19 @@ Branch: `cloud-build-1uvhzy` (PR #4: OpenRig runtime, Phase 1 + 2). Built by Cla
 is done by the OpenRig runtime team (`OPENRIG-RUNTIME.md`); Claude Code only develops.
 
 ## Needs human
-0. **Runtime team, first launch (P2-10).** In WSL, in `~/code/job-hunter`:
-   `rig spec preflight rig.yaml`, then `rig up rig.yaml`, and paste the output to Claude Code.
-   The queue commands in `rig/agents/*/guidance/role.md` (`claim`, `handoff`, `create`, `close`)
-   and `JH_SEAT` delivery are unverified against your OpenRig version (see
-   `EXECUTION-NOTES.md`). Also: one OpenRouter key with a $5 limit (`README-OPENRIG.md`
+0. **Runtime team: launched, first scout test passed; next is the screener test.** Done on your
+   machine (WSL, OpenRig 0.6.2): `rig spec preflight` and `rig up` pass, five seats run and wait for
+   work, the queue commands in the role files are now the real ones (`handoff-and-complete`,
+   `update --state done --closure-reason ...`), and the scout ran discovery with the
+   `JH_SEAT=scout` prefix and stopped on instruction. To continue:
+   - add 2-3 real companies (`uv run jh companies add <careers-url>`, delete the `Example Co`
+     entry in `config/companies.yaml`) or paste a job (`jh add --paste`), then
+     `uv run jh discover companies`;
+   - screener test with `--limit 3`, then tailor, critic, answers one seat at a time (commands in
+     `PILOT.md`, "Test one seat at a time"); then the full pilot (`PILOT.md`);
+   - Gmail discovery needs `uv run jh discover gmail --auth` first (optional);
+   - if the rig misbehaves: `README-OPENRIG.md`, "Troubleshooting".
+   Also: one OpenRouter key with a $5 limit (`README-OPENRIG.md`
    section 3). Then run the pilot (`PILOT.md`). Seat models are in `rig.yaml`; changing one is
    your decision (`scripts/set-models.sh`).
 1. Create your real files (git-ignored, never read by the builder):
@@ -49,7 +57,7 @@ is done by the OpenRig runtime team (`OPENRIG-RUNTIME.md`); Claude Code only dev
 | M5 Apply | done (dry_run default; tested only against local HTML replicas) |
 | M6 Tracker + UI | done (stdlib web UI instead of Datasette, see Known limits) |
 | Phase 1 Seat commands | done: `jh score/tailor/critic/answers prepare \| submit`, headless dry run + stored form questions, agent-submission gate, `jh pack`, doctor rig check, offline end-to-end test |
-| Phase 2 Runtime team | done in files, **not yet launched**: `rig.yaml` (5 seats), `rig/agents/<seat>/`, `rig/CULTURE.md`, `scripts/set-models.sh`, `README-OPENRIG.md` |
+| Phase 2 Runtime team | done and **launched** (5 seats run on WSL; first scout test passed; screener/tailor/critic/answers not yet exercised with real work): `rig.yaml` (5 seats), `rig/agents/<seat>/`, `rig/CULTURE.md`, `scripts/set-models.sh`, `README-OPENRIG.md` |
 | Phase 3 Pilot | runbook ready (`PILOT.md`); waits for your launch |
 | Phase 4 Tune | daily scout schedule documented (`README-OPENRIG.md` section 9); batch/model tuning and the agent-submission experiment wait for the pilot |
 
@@ -147,11 +155,13 @@ uv run jh --fake-llm score; uv run jh --fake-llm tailor; uv run jh ui
 ```
 
 ## Known limits
-- Runtime team: written from the design and tested only with scripted seats. Real seats
-  (Pi agents on OpenRouter models) have not run yet; quality, token use and cost per seat are
+- Runtime team: only the scout has done real work so far (discovery, with Gmail unauthorized and
+  no real companies yet). The other four seats have only been tested with scripted seats; quality, token use and cost per seat are
   estimates until the pilot. The critic model bills hidden reasoning tokens.
 - Seat resumes are verified in code, but a seat that is weak at rewording just produces
   fewer accepted rewrites (the original wording is kept), not a worse resume.
+- OpenRig seats start with the default permission floor (`permission_policy absent` warning in
+  preflight). Nothing blocked the scout; a policy may be needed if a seat starts asking for approvals.
 - Seat runs of `jh apply` are always dry runs unless `apply.agent_submit: true` and the
   adapter is in `auto`; no adapter is in `auto` until you earn it.
 - Stack notes: as CONVENTIONS.md, except the review UI is a small stdlib HTTP server

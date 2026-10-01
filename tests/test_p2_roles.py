@@ -103,11 +103,11 @@ def test_every_jh_command_in_the_role_files_exists():
 def test_runtime_docs_name_the_launch_steps_and_seats():
     readme = (ROOT / "README-OPENRIG.md").read_text("utf-8")
     for must in ("rig daemon start", "rig spec preflight rig.yaml", "rig up rig.yaml",
-                 "rig send scout@job-hunt", "OPENROUTER_API_KEY", "JH_SEAT", "rig tui",
+                 "rig send pipeline-scout@job-hunt", "OPENROUTER_API_KEY", "JH_SEAT", "rig tui",
                  "localhost:8765", "crontab", "rig down job-hunt", "$5"):
         assert must in readme, must
     for seat in SEATS:
-        assert f"{seat}@job-hunt" in readme or seat in readme
+        assert seat in readme
     pilot = (ROOT / "PILOT.md").read_text("utf-8")
     for must in ("jh status", "OpenRouter activity", "jh eval --live", "jh pack",
                  "apply 3 by hand"):

@@ -82,18 +82,18 @@ All five seats should show as running. If preflight fails, paste its output to C
 
 ## 7. Start work
 ```bash
-rig send scout@job-hunt "run discovery"
+rig send pipeline-scout@job-hunt "run discovery"
 ```
 The scout runs discovery and hands "screen up to 20 jobs" to the screener, which hands fit
 jobs to the tailor, then critic (revisions loop back to the tailor, max 2 rounds), then
 answers. You can also send any seat an item directly, e.g.
-`rig send screener@job-hunt "screen up to 20 jobs"`.
+`rig send pipeline-screener@job-hunt "screen up to 20 jobs"`.
 
 If a seat gets stuck on a claim: `uv run jh score release --all` or `uv run jh tailor release --all`
 returns the jobs to the queue.
 
 ## 8. Watch, review, apply
-- Watch: `rig tui`, `rig queue list`, `rig capture critic@job-hunt --lines 60`.
+- Watch: `rig tui`, `rig queue list`, `rig capture pipeline-critic@job-hunt --lines 60`.
 - Review: `uv run jh ui --no-open` in WSL, then open **http://localhost:8765** in Windows.
   Approve, reject or edit resumes there.
 - Output on Windows: `\\wsl$\Ubuntu\home\<you>\code\job-hunter\output` (open
@@ -109,14 +109,35 @@ be up (section 6) and cron running in WSL.
 sudo service cron start                       # WSL without systemd; needed after each wsl --shutdown
 crontab -e
 # add:
-45 7 * * * /bin/bash -lc 'cd ~/code/job-hunter && rig send scout@job-hunt "run discovery"' >> ~/code/job-hunter/data/logs/cron.log 2>&1
+45 7 * * * /bin/bash -lc 'cd ~/code/job-hunter && rig send pipeline-scout@job-hunt "run discovery"' >> ~/code/job-hunter/data/logs/cron.log 2>&1
 ```
 Windows does not start WSL by itself. To start it for you, make a Task Scheduler task at
 07:40 that runs `wsl.exe -d Ubuntu -- bash -lc "sudo service cron start; cd ~/code/job-hunter && rig daemon start --no-kernel && rig up rig.yaml"`
 (add `NOPASSWD` for `service cron start` in sudoers, or enable systemd in `/etc/wsl.conf`).
 Laptop awake and plugged in (Power settings: sleep "Never" on AC).
 
-## 10. Stop
+## 10. Troubleshooting (learned on the first launch, OpenRig 0.6.2)
 ```bash
-rig down job-hunt --snapshot && rig daemon stop
+rig down job-hunt && rig daemon stop
 ```
+
+### Troubleshooting (learned on the first launch, OpenRig 0.6.2)
+- **Session names.** Send to and capture the full name: `pipeline-scout@job-hunt`,
+  `pipeline-screener@job-hunt`, `pipeline-tailor@job-hunt`, `pipeline-critic@job-hunt`,
+  `pipeline-answers@job-hunt`. Queue destinations (`--to screener@job-hunt`) use the short form.
+- **`rig ps` shows each seat twice, or `Harness launch failed: Cannot establish managed input
+  target`.** Two rig records with the same name are fighting over the tmux sessions. This was
+  caused by `rig down job-hunt --snapshot` followed by `rig up`, and by tmux sessions left alive
+  from a previous run. Do not use `--snapshot` for a normal stop. To clean up:
+  `rig daemon stop; tmux kill-server; mv ~/.openrig ~/.openrig.bak-$(date +%s); rig daemon start
+  --no-kernel; rig config set recovery.provider_auth_env_allowlist OPENROUTER_API_KEY; rig up
+  rig.yaml`. (Only if no other rig lives in `~/.openrig`; the rename can be undone.)
+- **`rig up` says "a rig named job-hunt is already RUNNING".** Run `rig down job-hunt` first, or
+  `rig ps --nodes -A` to see what exists. A failed `rig up` can leave a stale record behind.
+- **A failed `rig up` (HTTP 500) may still have created the rig.** Check `rig ps --nodes --rig
+  job-hunt` before running it again.
+- **Git asks for the token every time.** `git config --global credential.helper store`, then
+  `chmod 600 ~/.git-credentials` after the next login. Never put the token in `~/.bashrc`.
+- **`~/.bashrc` syntax error.** Delete any line containing a literal placeholder such as
+  `<your key>`; a key line must read `export OPENROUTER_API_KEY=sk-or-...`.
+- **`rig whoami` fails in a normal shell.** Expected; it only works inside a seat.

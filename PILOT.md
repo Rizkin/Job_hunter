@@ -10,8 +10,23 @@ Setup first: `README-OPENRIG.md` sections 1-6 (all in WSL, in `~/code/job-hunter
 - [ ] OpenRouter key has the $5 limit. Note the spend shown on the OpenRouter activity page: ______
 - [ ] `rig ps --nodes --rig job-hunt` shows five running seats.
 
+## Test one seat at a time first (before the full pilot)
+Use the full session names. Each test stops after the seat's own `submit`, so the next seat
+isn't started; read the capture, then move on. Add a few jobs first (`uv run jh discover companies`
+or `jh add --paste`).
+```bash
+rig send pipeline-scout@job-hunt "Test run: run discovery as in your role file. Then STOP after you have counted new jobs; do not hand over to the screener. Report the count and every command you ran."
+rig send pipeline-screener@job-hunt "Test run: your normal loop with --limit 3 only. Stop after jh score submit; do NOT hand over. Report job ids, scores, statuses and every command you ran."
+rig send pipeline-tailor@job-hunt "Test run: your normal loop with --limit 2 only. Stop after jh tailor submit; do NOT hand over. Report results and every command you ran."
+rig send pipeline-critic@job-hunt "Test run: your normal loop with --limit 2 only. Stop after jh critic submit; do NOT hand over."
+rig send pipeline-answers@job-hunt "Test run: your normal loop with --limit 2 only. Stop after jh answers submit."
+rig capture pipeline-<seat>@job-hunt --lines 80      # read what it did
+```
+Done so far: the scout test (passed on 1 Oct 2026). A seat's result files are under
+`data/rig-work/<seat>/` (`.result.json` lists `ok` per job).
+
 ## Steps
-1. **Discover.** `rig send scout@job-hunt "run discovery"`. Aim for about 20 new jobs:
+1. **Discover.** `rig send pipeline-scout@job-hunt "run discovery"`. Aim for about 20 new jobs:
    `uv run jh jobs list --status new --limit 100`. Portal jobs need their JD pasted:
    `uv run jh queue`, then `uv run jh jd set <id>`.
 2. **Screen, tailor, critique, draft answers.** The seats pass the work along on their own.

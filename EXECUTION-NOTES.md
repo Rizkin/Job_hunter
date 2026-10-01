@@ -27,6 +27,12 @@ Recorded while executing IMPLEMENTATION-PLAN.md section B. None blocked a task.
   P3-01 as its own commit.
 - **P1-13 done after the user's OK** (README.md, STATUS.md, and on request every other .md: HOW-IT-WORKS,
   PROJECT, OPENRIG-RUNTIME, CONVENTIONS, IMPLEMENTATION-PLAN status, profile/README).
-- **Skipped on purpose:** P2-10 (the user's WSL preflight).
+- **P2-10 done with the user (1 Oct 2026, OpenRig 0.6.2).** Preflight and `rig up` pass. Findings:
+  `rig queue close` does not exist (fixed); two rig records with one name break seat launch (see
+  README-OPENRIG.md Troubleshooting); `rig send` needs the full `pipeline-<seat>@job-hunt` name;
+  a seat receiving `rig send` from a plain shell sees an "unknown sender" notice (harmless).
+  `JH_SEAT` reaches the app because the role files prefix every command; the scout test confirmed it.
+- **Still unverified with real work:** screener, tailor, critic and answers seats, the queue
+  hand-offs between seats (`handoff-and-complete --to <seat>@job-hunt`), and the permission floor.
 - **Browser tests:** Chromium is installed in this sandbox, so none were skipped for that reason
   (one test skips for a missing optional tool; see the final test line).
