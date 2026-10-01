@@ -110,3 +110,29 @@ def test_dotenv_reports_presence_only(tmp_path, monkeypatch):
     assert present == {"JH_OPENAI_API_KEY": True, "JH_ANTHROPIC_API_KEY": False}
     assert config.api_key_present("openai")
     monkeypatch.delenv("JH_OPENAI_API_KEY")
+
+
+def test_find_soffice_in_versioned_program_files(tmp_path, monkeypatch):
+    from jobhunter import tools
+
+    exe = tmp_path / "LibreOffice 24" / "program" / "soffice.exe"
+    exe.parent.mkdir(parents=True)
+    exe.write_text("", encoding="utf-8")
+    monkeypatch.setattr(tools.shutil, "which", lambda name: None)
+    monkeypatch.setattr(tools.sys, "platform", "win32")
+    monkeypatch.setenv("ProgramFiles", str(tmp_path))
+    monkeypatch.delenv("ProgramFiles(x86)", raising=False)
+    monkeypatch.delenv("ProgramW6432", raising=False)
+    monkeypatch.delenv("LOCALAPPDATA", raising=False)
+    monkeypatch.setattr(tools, "_registry_soffice", lambda: [])
+    assert tools.find_soffice() == exe
+
+
+def test_find_soffice_override_and_env(tmp_path, monkeypatch):
+    from jobhunter import tools
+
+    exe = tmp_path / "soffice.exe"
+    exe.write_text("", encoding="utf-8")
+    assert tools.find_soffice(str(exe)) == exe
+    monkeypatch.setenv("JH_SOFFICE", str(exe))
+    assert tools.find_soffice() == exe
