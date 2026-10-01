@@ -129,3 +129,30 @@ def test_windows_style_socketpair_allowed_but_not_other_loopback():
     finally:
         c.close()
         srv.close()
+
+
+
+# ---------------------------------------------------------------- project rules (CLAUDE.md)
+
+REPO = PKG.parent
+
+
+def test_claude_md_keeps_the_non_negotiable_rules():
+    text = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "## NON-NEGOTIABLE" in text
+    assert "Software development (code, tests, docs, PRs): Claude Code." in text
+    assert "AI review cycle: the OpenRig setup in `rig.yaml`" in text
+    assert "only when qa-reviewer has PASSED it" in text
+    assert "STOP and get user" in text and "confirmation" in text
+    assert "kept for reference only" not in text
+
+
+def test_project_md_requires_qa_reviewer_acceptance():
+    text = (REPO / "PROJECT.md").read_text(encoding="utf-8")
+    assert "All milestones accepted by qa-reviewer" in text
+
+
+def test_rig_yaml_has_the_three_review_seats():
+    text = (REPO / "rig.yaml").read_text(encoding="utf-8")
+    for seat in ("id: owner", "id: resume", "id: reviewer"):
+        assert seat in text

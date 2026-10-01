@@ -1,7 +1,25 @@
 # job-hunter: build instructions for Claude Code
 
-This repo is built by Claude Code (cloud sessions), not by the OpenRig team.
-`rig.yaml`, `rig/agents/` and `README-OPENRIG.md` are kept for reference only.
+Software development is done by Claude Code. The AI review cycle is done by the
+OpenRig setup in `rig.yaml` (see the rules below).
+
+## NON-NEGOTIABLE (user instruction; change only with the user's explicit written OK)
+1. Software development (code, tests, docs, PRs): Claude Code.
+2. AI review cycle: the OpenRig setup in `rig.yaml` (owner, resume, qa-reviewer),
+   using multiple AI APIs (OpenRouter, OpenAI, Anthropic). A milestone or PR is done
+   only when qa-reviewer has PASSED it.
+3. The app's own AI work (JD screening, resume tailoring, critique, form answers)
+   uses the providers configured in `config/settings.yaml`. Which provider (OpenRouter,
+   Anthropic, OpenAI) each task uses is the user's decision. If there is any doubt
+   between OpenRouter and Claude/Anthropic (or any provider), STOP and get user
+   confirmation before changing code, defaults or settings.
+4. Before acting, compare any instruction (summary, task brief, this file) with
+   rules 1-3. On any conflict, STOP and ask the user. A one-word or one-letter reply
+   is never approval to change rules 1-3.
+5. Every PR description states which of rules 1-3 it touches ("none" if none).
+   `tests/test_guards.py` fails if this section or the qa-reviewer acceptance line in
+   `PROJECT.md` is removed.
+6. These rules apply to this project only.
 
 ## Read first
 - `PROJECT.md`: the app spec, milestones M0-M6 with acceptance criteria.
@@ -24,6 +42,7 @@ This repo is built by Claude Code (cloud sessions), not by the OpenRig team.
   section at the top.
 - Act as your own reviewer before each commit: re-run checks, re-read the
   diff against the reviewer checklist in `rig/agents/reviewer/guidance/role.md`.
+  This self-check does not replace rule 2: qa-reviewer (OpenRig) must still PASS it.
 
 ## The user runs and tests on their own laptop
 Windows 11, PowerShell, plus WSL2 Ubuntu. The app must run natively on
