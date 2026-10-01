@@ -3,12 +3,12 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import yaml
 from typer.testing import CliRunner
 
 from jobhunter.cli import app
 from jobhunter.doctor import FAIL, OK, WARN, check_rig, vendor_of
 
-REPO = Path(__file__).resolve().parents[1]
 
 GOOD = {"scout": "openrouter/deepseek/deepseek-v4.1-flash",
         "screener": "openrouter/deepseek/deepseek-v4.1-flash",
@@ -34,8 +34,13 @@ def test_no_rig_yaml_means_nothing_to_check(tmp_path):
     assert check_rig(tmp_path) == []
 
 
-def test_the_current_build_team_rig_is_a_warning():
-    (check,) = check_rig(REPO)
+def test_an_old_build_team_rig_is_a_warning(tmp_path):
+    # the repo's own rig.yaml became the runtime team in P2-02, so use a copy of the old shape
+    old = {"pods": [{"id": "build", "members": [{"id": "owner", "model": "REPLACE_OWNER_MODEL"},
+                                                {"id": "resume", "model": "x"}]},
+                    {"id": "qa", "members": [{"id": "reviewer", "model": "y"}]}]}
+    (tmp_path / "rig.yaml").write_text(yaml.safe_dump(old), encoding="utf-8")
+    (check,) = check_rig(tmp_path)
     assert check.name == "rig.yaml" and check.status == WARN
     assert "old build team" in check.detail
 

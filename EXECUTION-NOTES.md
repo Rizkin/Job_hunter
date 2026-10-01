@@ -1,0 +1,27 @@
+# Execution notes (decisions the plan did not make)
+
+Recorded while executing IMPLEMENTATION-PLAN.md section B. None blocked a task.
+
+- **P2-04..08 / P2-09: OpenRig queue and env details are unverified.** The role files use
+  `rig queue claim`, `rig queue handoff <id> --to <seat>@job-hunt`, `rig queue create
+  --destination ...`, `rig queue close` and `rig send`. `handoff`, `claim`, `show` and `send` come
+  from the old reviewer role file (validated against OpenRig 0.6.0); `create` follows the plan;
+  `close` is a guess, so the answers seat's role file falls back to `handoff --to human`.
+  Left for P2-10 (`rig spec preflight` / `rig up` in WSL). Fix the commands there if they differ.
+- **`JH_SEAT` delivery.** Whether the rig launch can pass an env var to a Pi seat is unverified.
+  Instead of waiting for that, every `jh` command in every role file is written
+  `JH_SEAT=<seat> uv run jh ...` (the plan's own fallback), and a test checks the prefix.
+- **Scout counting new jobs.** `jh jobs list --status new --limit 1000` is used for the count;
+  there is no dedicated count command. Fine for the pilot; a `jh jobs count` could replace it.
+- **Revision hand-back.** The critic creates the tailor's revision item itself
+  (`rig queue create --destination tailor@job-hunt`) because the plan names only the
+  critic->tailor edge, not who creates the item.
+- **P2-02 / P2-04..08 ordering.** `rig.yaml` points at `rig/agents/<seat>` folders that arrive in
+  P2-04..08, so commits between P2-02 and P2-08 have a rig.yaml with missing agent folders.
+  The final tree is consistent, and `tests/test_p2_roles.py` checks it.
+- **P4-02 shipped inside README-OPENRIG.md** (section 9) as the plan says; it was committed after
+  P3-01 as its own commit.
+- **Skipped on purpose:** P1-13 (README/STATUS: needs the user's OK) and P2-10 (the user's WSL
+  preflight).
+- **Browser tests:** Chromium is installed in this sandbox, so none were skipped for that reason
+  (one test skips for a missing optional tool; see the final test line).
