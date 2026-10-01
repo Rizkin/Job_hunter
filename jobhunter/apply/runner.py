@@ -9,7 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from jobhunter import db, paths
+from jobhunter import db, paths, seatio
 from jobhunter.apply import trust
 from jobhunter.apply.adapters import (
     ADAPTERS,
@@ -141,6 +141,18 @@ def apply_job(ctx: Ctx, job: sqlite3.Row, answers: Answers, *, approve_fn: Appro
             f"run: uv run jh tailor --job {job_id}"
         raise JHError(f"job {job_id} has no usable verified resume ({hint})")
     mode = "dry_run" if force_dry_run else trust.get_mode(conn, adapter, settings)
+    forced_note = ""
+    seat = seatio.seat_name()
+    if seat and mode != "dry_run" and not (mode == "auto" and settings.agent_submit):
+        # an OpenRig seat never submits unless the user turned on apply.agent_submit AND the
+        # adapter earned auto mode: no human is present for supervised approvals
+        forced_note = (f"forced dry run: runtime seat '{seat}', adapter mode {mode},"
+                       f" agent_submit={settings.agent_submit}")
+        log.warning("job %s: %s", job_id, forced_note)
+        db.record_event(conn, kind="agent_submit_blocked", stage="apply", job_id=job_id,
+                        outcome=mode, detail={"seat": seat, "adapter": adapter, "mode": mode,
+                                              "agent_submit": settings.agent_submit})
+        mode = "dry_run"
     spec = ADAPTERS[adapter]
     url = job["apply_url"] or job["canonical_url"]
     resume_file = Path(resume["pdf_path"] or resume["path"])
@@ -184,7 +196,7 @@ def apply_job(ctx: Ctx, job: sqlite3.Row, answers: Answers, *, approve_fn: Appro
                 outcome.status = "filled"
                 outcome.application_id = _record_application(
                     conn, job, mode, "filled", resume["id"], last_shot, str(arts.root), fill,
-                    "dry run: filled, not submitted")
+                    "dry run: filled, not submitted" + (f" ({forced_note})" if forced_note else ""))
                 st.set("filled", fields=len(fill.filled))
                 return outcome
 

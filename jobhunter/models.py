@@ -332,6 +332,9 @@ class ApplySettings(Loose):
     answer_confidence_threshold: float = 0.7
     # true: only resumes you approved in `jh ui` (Review) are used for applications
     require_resume_approval: bool = False
+    # true: OpenRig runtime seats (env JH_SEAT) may submit on company forms whose adapter has
+    # earned `auto` mode. Off by default: seats only ever do dry runs.
+    agent_submit: bool = False
 
 
 class FitSettings(Loose):

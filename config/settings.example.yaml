@@ -31,6 +31,8 @@ apply:
   min_seconds_between_submissions_per_domain: 60
   answer_confidence_threshold: 0.7   # LLM-drafted answers below this go to the human queue
   require_resume_approval: false     # true: only resumes you approved in `jh ui` are used
+  agent_submit: false                # true: runtime seats may submit on company forms in earned
+                                     # auto mode (never on portals); false: seats only dry-run
 
 discovery:
   companies_file: config/companies.yaml
