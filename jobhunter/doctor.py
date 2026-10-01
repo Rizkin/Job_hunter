@@ -172,6 +172,65 @@ def check_keys_and_budget(home: Path) -> list[Check]:
     return out
 
 
+RUNTIME_SEATS = ("scout", "screener", "tailor", "critic", "answers")
+BUILD_SEATS = ("owner", "resume", "reviewer")
+
+
+def vendor_of(model: str) -> str:
+    """Model vendor from a Pi model id: 'openrouter/deepseek/deepseek-v4-pro' -> 'deepseek',
+    'anthropic/claude-x' -> 'anthropic', 'openai/gpt-x' -> 'openai'."""
+    parts = model.strip().lower().split("/")
+    if parts[0] == "openrouter" and len(parts) > 1:
+        parts = parts[1:]
+    return parts[0]
+
+
+def check_rig(home: Path) -> list[Check]:
+    """The OpenRig team in rig.yaml: all five runtime seats, real model ids, and the tailor
+    and critic on models from different vendors. No rig.yaml: nothing to check."""
+    import yaml
+
+    path = home / "rig.yaml"
+    if not path.exists():
+        return []
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        return [Check("rig.yaml", FAIL, f"not valid YAML: {exc}", "fix the YAML syntax")]
+    seats: dict[str, str] = {}
+    for pod in data.get("pods") or [] if isinstance(data, dict) else []:
+        for member in (pod.get("members") or []) if isinstance(pod, dict) else []:
+            if isinstance(member, dict) and member.get("id"):
+                seats[str(member["id"])] = str(member.get("model") or "")
+    present = [s for s in RUNTIME_SEATS if s in seats]
+    if not present:
+        if any(s in seats for s in BUILD_SEATS):
+            return [Check("rig.yaml", WARN, "is the old build team (Phase 2 replaces it)",
+                          "see OPENRIG-RUNTIME.md")]
+        return [Check("rig.yaml", WARN, "has no runtime seats", "see OPENRIG-RUNTIME.md")]
+    out: list[Check] = []
+    missing = [s for s in RUNTIME_SEATS if s not in seats]
+    out.append(Check("rig seats", FAIL if missing else OK,
+                     f"missing: {', '.join(missing)}" if missing else ", ".join(RUNTIME_SEATS),
+                     "add the missing seats to rig.yaml (see OPENRIG-RUNTIME.md)" if missing
+                     else ""))
+    placeholders = [s for s in present if not seats[s] or "REPLACE" in seats[s].upper()]
+    out.append(Check("rig models", WARN if placeholders else OK,
+                     f"model not set for: {', '.join(placeholders)}" if placeholders
+                     else "all set",
+                     "scripts/set-models.sh <scout> <screener> <tailor> <critic> <answers>"
+                     if placeholders else ""))
+    if "tailor" in seats and "critic" in seats and seats["tailor"] and seats["critic"] \
+            and "REPLACE" not in (seats["tailor"] + seats["critic"]).upper():
+        t, c = vendor_of(seats["tailor"]), vendor_of(seats["critic"])
+        out.append(Check("rig critic vendor", FAIL if t == c else OK,
+                         f"tailor and critic are both '{t}'" if t == c
+                         else f"tailor '{t}', critic '{c}'",
+                         "give the critic a model from another vendor than the tailor"
+                         if t == c else ""))
+    return out
+
+
 def run_checks(probe_browser: bool = True) -> list[Check]:
     home = paths.home()
     settings_override = None
@@ -183,4 +242,5 @@ def run_checks(probe_browser: bool = True) -> list[Check]:
               check_playwright(probe_browser), check_db()]
     checks += check_files(home)
     checks += check_keys_and_budget(home)
+    checks += check_rig(home)
     return checks
