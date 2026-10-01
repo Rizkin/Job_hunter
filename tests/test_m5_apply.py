@@ -159,6 +159,15 @@ def test_demographics_decline(resolver):
     assert ans.value == "Decline to self-identify"
 
 
+def test_referral_pattern_does_not_match_preferred_or_resource(resolver):
+    """'Preferred team' and 'Resource group' are not the 'how did you hear' question."""
+    assert resolver.resolve(f("Preferred team")) is None
+    assert resolver.resolve(f("Resource group")) is None
+    assert resolver.resolve(f("How did you hear about us?")).value == "Company careers page"
+    assert resolver.resolve(f("Source")).value == "Company careers page"
+    assert resolver.resolve(f("Referred by")).value == "Company careers page"
+
+
 def test_unknown_and_open_questions(resolver):
     assert resolver.resolve(f("Security clearance level")) is None
     std = resolver.resolve(f("Why are you leaving your current role?", "textarea", "textarea"))
@@ -415,3 +424,21 @@ def test_a_fully_answered_form_stores_no_questions(actx, tmp_path):
     assert out.status == "filled"
     assert actx.conn.execute("SELECT unknown_fields_json FROM applications WHERE id=?",
                              (out.application_id,)).fetchone()[0] == "[]"
+
+
+@pytest.mark.browser
+def test_drafted_answers_let_a_dry_run_fill_the_open_questions(actx, tmp_path):
+    """P1-09: answers a seat drafted are used by the form filler (no human queue)."""
+    from jobhunter.apply.answers import answer_key
+
+    job = _setup_job(actx, "open_question.html")
+    with actx.conn:
+        for label, text in (("Describe a time you disagreed with a stakeholder. *",
+                             "We aligned on the data and shipped on time."),
+                            ("Security clearance level *", "None")):
+            actx.conn.execute("INSERT INTO drafted_answers(job_id, key, label, answer, confidence)"
+                              " VALUES (?,?,?,?,0.9)", (job["id"], answer_key(label), label, text))
+    out = run(actx, job, tmp_path)
+    assert out.status == "filled", out.reasons
+    sources = {f["label"]: f["source"] for f in out.fill.filled}
+    assert sources["Security clearance level *"] == "drafted_answers"

@@ -451,6 +451,52 @@ def critic_submit(file: Path = typer.Option(..., "--file", help="The seat's crit
         raise typer.Exit(1)
 
 
+answers_app = typer.Typer(help="Work with the answers seat (drafted application answers).",
+                          no_args_is_help=True)
+app.add_typer(answers_app, name="answers")
+
+
+@answers_app.command("prepare")
+def answers_prepare(
+    limit: int = typer.Option(5, "--limit", help="Max jobs for the answers seat."),
+    out: Path | None = typer.Option(None, "--out", help="Where to write answers.in.json."),
+) -> None:
+    """Write the open questions of 'answers_pending' jobs for the answers seat. Jobs with
+    nothing to draft go straight to 'ready'; company forms without a dry run get the command."""
+    import json
+
+    from jobhunter.apply import seat
+    from jobhunter.context import load_ctx
+
+    path = seat.prepare(load_ctx(), limit, out)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    dry = sum(1 for i in data["items"] if i.get("needs_dry_run"))
+    echo(f"{len(data['items'])} job(s) for the answers seat ({dry} need a dry run first),"
+         f" {len(data.get('auto_ready', []))} went straight to ready: {path}")
+
+
+@answers_app.command("submit")
+def answers_submit(file: Path = typer.Option(..., "--file", help="The seat's answers.out.json.")
+                   ) -> None:
+    """Fact-check and store the drafted answers; jobs go to 'ready' (or the human queue)."""
+    from jobhunter.apply import seat
+    from jobhunter.context import load_ctx
+
+    summary = seat.submit(load_ctx(), file)
+    for item in summary.items:
+        if item["ok"]:
+            echo(f"job {item['job_id']}: {item['status']} ({len(item['stored'])} answer(s) stored)")
+            for key, why in item["rejected"].items():
+                echo(f"  rejected {key}: {'; '.join(why)}")
+            if item["unanswered"]:
+                echo(f"  no confident answer for: {'; '.join(item['unanswered'])}")
+        else:
+            echo(f"job {item['job_id']}: FAILED {'; '.join(item['errors'])}")
+    echo(f"result: {summary.path}")
+    if not summary.ok:
+        raise typer.Exit(1)
+
+
 @app.command("verify")
 def verify_cmd(version_id: int = typer.Argument(..., help="resume_versions id")) -> None:
     """Re-run the deterministic verifier on a saved resume version (DOCX + PDF)."""

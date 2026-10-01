@@ -169,7 +169,7 @@ def apply_job(ctx: Ctx, job: sqlite3.Row, answers: Answers, *, approve_fn: Appro
         guard = SubmitGuard(mode)
         resolver = Resolver(ctx.profile, answers, ctx.vocab, resume_file, ctx.client,
                             job["title"], job["company"], job_id,
-                            settings.answer_confidence_threshold)
+                            settings.answer_confidence_threshold, conn=conn)
         pw, context = _launch(headless, mode == "dry_run",
                               profile_dir or paths.data_dir() / "browser-profile")
         context.tracing.start(screenshots=True, snapshots=True)
