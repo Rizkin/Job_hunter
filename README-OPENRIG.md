@@ -15,8 +15,6 @@ source ~/.bashrc && nvm install 22
 curl -LsSf https://astral.sh/uv/install.sh | sh
 npm install -g @openrig/cli @earendil-works/pi-coding-agent
 ```
-> Note: the build now runs in Claude Code cloud sessions (see CLAUDE.md). This file is kept for reference.
-
 Keep the project at `~/code/job-hunter` (Linux filesystem, not `/mnt/c`).
 Copy it over from Windows (includes your git-ignored profile files):
 ```bash

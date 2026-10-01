@@ -145,6 +145,12 @@ def test_claude_md_keeps_the_non_negotiable_rules():
     assert "only when qa-reviewer has PASSED it" in text
     assert "STOP and get user" in text and "confirmation" in text
     assert "kept for reference only" not in text
+    assert "only for software engineering and document updates" in text
+
+
+def test_readme_openrig_is_not_marked_reference_only():
+    text = (REPO / "README-OPENRIG.md").read_text(encoding="utf-8")
+    assert "kept for reference" not in text
 
 
 def test_project_md_requires_qa_reviewer_acceptance():

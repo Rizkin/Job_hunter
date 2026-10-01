@@ -20,6 +20,10 @@ OpenRig setup in `rig.yaml` (see the rules below).
    `tests/test_guards.py` fails if this section or the qa-reviewer acceptance line in
    `PROJECT.md` is removed.
 6. These rules apply to this project only.
+7. Claude Code is used only for software engineering and document updates. Every
+   other AI task (resume analysis, tailoring, cross-checking, reviews) goes to other
+   APIs (OpenRig with OpenRouter / OpenAI / Anthropic). Recommend those to the user
+   for any task that is not software engineering or a document update.
 
 ## Read first
 - `PROJECT.md`: the app spec, milestones M0-M6 with acceptance criteria.
