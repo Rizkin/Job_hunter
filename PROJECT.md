@@ -137,5 +137,5 @@ application on average through cluster reuse. `jh budget` must show projected
 days remaining at the current rate.
 
 ## Definition of done
-All milestones accepted by qa-reviewer; `make check` green; README explains
+All milestones pass review in Claude Code (tests + the reviewer checklist); `make check` green; README explains
 setup and every command; STATUS.md lists known limits.

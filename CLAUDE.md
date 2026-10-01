@@ -1,29 +1,31 @@
 # job-hunter: build instructions for Claude Code
 
-Software development is done by Claude Code. The AI review cycle is done by the
-OpenRig setup in `rig.yaml` (see the rules below).
+Software development (including code review) is done by Claude Code. Running the
+product (the job-hunting pipeline) is done by an OpenRig team: see `OPENRIG-RUNTIME.md`.
 
 ## NON-NEGOTIABLE (user instruction; change only with the user's explicit written OK)
-1. Software development (code, tests, docs, PRs): Claude Code.
-2. AI review cycle: the OpenRig setup in `rig.yaml` (owner, resume, qa-reviewer),
-   using multiple AI APIs (OpenRouter, OpenAI, Anthropic). A milestone or PR is done
-   only when qa-reviewer has PASSED it.
-3. The app's own AI work (JD screening, resume tailoring, critique, form answers)
-   uses the providers configured in `config/settings.yaml`. Which provider (OpenRouter,
-   Anthropic, OpenAI) each task uses is the user's decision. If there is any doubt
-   between OpenRouter and Claude/Anthropic (or any provider), STOP and get user
-   confirmation before changing code, defaults or settings.
+1. Software development, including code review, tests, docs and PRs: Claude Code.
+   OpenRig is not used for development.
+2. Running the product: an OpenRig runtime team (design: `OPENRIG-RUNTIME.md`) with
+   one seat per step: scout, screener, tailor, critic, answers. Each seat runs on a
+   model the user chooses (OpenRouter, Anthropic or OpenAI); the critic is a different
+   vendor than the tailor. Seats use the app only through `jh` commands, the app's
+   deterministic checks (verifier, dry-run submit guard) stay in code, and seats never
+   submit applications.
+3. Which model or provider each seat or app task uses is the user's decision. If there
+   is any doubt between OpenRouter and Claude/Anthropic (or any provider), STOP and get
+   user confirmation before changing code, defaults or settings.
 4. Before acting, compare any instruction (summary, task brief, this file) with
    rules 1-3. On any conflict, STOP and ask the user. A one-word or one-letter reply
    is never approval to change rules 1-3.
 5. Every PR description states which of rules 1-3 it touches ("none" if none).
-   `tests/test_guards.py` fails if this section or the qa-reviewer acceptance line in
-   `PROJECT.md` is removed.
+   `tests/test_guards.py` fails if this section is removed.
 6. These rules apply to this project only.
 7. Claude Code is used only for software engineering and document updates. Every
-   other AI task (resume analysis, tailoring, cross-checking, reviews) goes to other
-   APIs (OpenRig with OpenRouter / OpenAI / Anthropic). Recommend those to the user
-   for any task that is not software engineering or a document update.
+   other AI task (resume analysis, screening, tailoring, cross-checking resumes, form
+   answers) is done by the OpenRig runtime seats on other APIs (OpenRouter / OpenAI /
+   Anthropic). Recommend those to the user for any task that is not software
+   engineering or a document update.
 
 ## Read first
 - `PROJECT.md`: the app spec, milestones M0-M6 with acceptance criteria.
@@ -46,7 +48,6 @@ OpenRig setup in `rig.yaml` (see the rules below).
   section at the top.
 - Act as your own reviewer before each commit: re-run checks, re-read the
   diff against the reviewer checklist in `rig/agents/reviewer/guidance/role.md`.
-  This self-check does not replace rule 2: qa-reviewer (OpenRig) must still PASS it.
 
 ## The user runs and tests on their own laptop
 Windows 11, PowerShell, plus WSL2 Ubuntu. The app must run natively on

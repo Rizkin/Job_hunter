@@ -140,10 +140,11 @@ REPO = PKG.parent
 def test_claude_md_keeps_the_non_negotiable_rules():
     text = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
     assert "## NON-NEGOTIABLE" in text
-    assert "Software development (code, tests, docs, PRs): Claude Code." in text
-    assert "AI review cycle: the OpenRig setup in `rig.yaml`" in text
-    assert "only when qa-reviewer has PASSED it" in text
-    assert "STOP and get user" in text and "confirmation" in text
+    assert "Software development, including code review, tests, docs and PRs: Claude Code." in text
+    assert "OpenRig is not used for development." in text
+    assert "Running the product: an OpenRig runtime team" in text
+    assert "seats never" in text and "submit applications" in text
+    assert "STOP and get" in text and "user confirmation" in text
     assert "kept for reference only" not in text
     assert "only for software engineering and document updates" in text
 
@@ -153,12 +154,12 @@ def test_readme_openrig_is_not_marked_reference_only():
     assert "kept for reference" not in text
 
 
-def test_project_md_requires_qa_reviewer_acceptance():
+def test_project_md_definition_of_done_is_claude_code_review():
     text = (REPO / "PROJECT.md").read_text(encoding="utf-8")
-    assert "All milestones accepted by qa-reviewer" in text
+    assert "All milestones pass review in Claude Code" in text
 
 
-def test_rig_yaml_has_the_three_review_seats():
-    text = (REPO / "rig.yaml").read_text(encoding="utf-8")
-    for seat in ("id: owner", "id: resume", "id: reviewer"):
-        assert seat in text
+def test_runtime_design_names_the_five_seats():
+    text = (REPO / "OPENRIG-RUNTIME.md").read_text(encoding="utf-8")
+    for seat in ("scout", "screener", "tailor", "critic", "answers"):
+        assert f"| {seat} |" in text

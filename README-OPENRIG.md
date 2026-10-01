@@ -1,5 +1,9 @@
 # Building job-hunter with OpenRig (Windows laptop, WSL2, Cursor)
 
+> Status: this file describes an earlier plan in which OpenRig built the app. Decided
+> since: Claude Code builds the app and OpenRig runs it (see `OPENRIG-RUNTIME.md`).
+> This file will be rewritten for the runtime team in Phase 2 of that plan.
+
 Validated against @openrig/cli 0.6.0 and Pi 0.87.1: `rig spec preflight`
 passes and all three seats launch with their roles.
 
