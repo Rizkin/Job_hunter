@@ -653,6 +653,30 @@ def apply_demote(adapter: str = typer.Argument(...),
     echo(f"{adapter}: {mode}")
 
 
+@app.command("pack")
+def pack_cmd(
+    job: int | None = typer.Option(None, "--job", help="Only this job (needs a verified resume)."),
+    open_: bool = typer.Option(False, "--open", help="Open the result in your browser."),
+) -> None:
+    """Write an apply page per ready job (resume, answers, links) and output/index.html."""
+    import webbrowser
+
+    from jobhunter.assist.pack import build_pack
+    from jobhunter.config import ConfigInvalid, ConfigMissing, load_answers
+
+    try:
+        companies = load_companies()
+    except (ConfigMissing, ConfigInvalid):
+        companies = None
+    result = build_pack(open_db(), load_answers(), job_id=job, companies=companies)
+    for page in result.packs:
+        echo(f"pack: {page}")
+    echo(f"index: {result.index}  ({len(result.packs)} pack(s))")
+    if open_:
+        webbrowser.open((result.packs[0] if job is not None and result.packs
+                         else result.index).as_uri())
+
+
 @assist_app.command("next")
 def assist_next(
     portal: str | None = typer.Option(None, "--portal", help="linkedin, naukri, indeed, ..."),
