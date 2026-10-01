@@ -93,6 +93,42 @@ Env var `JH_SEAT=<scout|screener|tailor|critic|answers>`, set by the rig launch 
 Helper: `jobhunter.seatio.seat_name() -> str | None`. Recorded in `fit_scores.model`,
 `resume_versions.critic_json.model`, etc., as `seat:<name>`.
 
+### A6. Implementation notes (read before any Phase 1 task)
+
+- **Typer subcommands on an existing command.** `jh score` and `jh tailor` are plain
+  commands today (`@app.command(...)` in `jobhunter/cli_pipeline.py`). To add
+  `prepare | submit | release` without breaking `jh score --job 1`:
+  - replace the plain command with `score_app = typer.Typer(invoke_without_command=True)`
+    and `app.add_typer(score_app, name="score")`;
+  - move the old options onto `@score_app.callback()`; the callback starts with
+    `if ctx.invoked_subcommand: return`;
+  - the existing tests calling `["score"]` and `["tailor"]` must still pass.
+- **DB writes:** wrap them in `with conn:`. Use `db.set_job_status`, `db.add_human_item`
+  (it dedupes open items) and `db.record_event`. Log stage boundaries with
+  `jobhunter.logging.stage(name, conn=..., job_id=...)` as the existing pipelines do.
+- **Tests:**
+  - the `persona_home`, `conn` and `ctx` fixtures live in `tests/conftest.py`; `ctx` already
+    replaces LibreOffice with `tests.pdfhelper.fake_to_pdf`;
+  - add jobs with `tests.tailor.conftest.add_job(ctx, ...)`, or `upsert_job` +
+    `UPDATE jobs SET status=...` inside `with ctx.conn:`;
+  - CLI tests use `typer.testing.CliRunner().invoke(app, [...])` from `jobhunter.cli`.
+- **Guard tests** (`tests/test_guards.py`) fail if a portal domain (linkedin.com, naukri.com,
+  indeed., instahyre.com, foundit.in, wellfound.com) appears in `jobhunter/` outside
+  `jobhunter/discover/email_alerts/` and `jobhunter/assist/`.
+- **Revision rounds** (P1-05, P1-06):
+  - the round of a job = `revisions` of its latest `resume_versions` row whose
+    `critic_json.verdict == "revise"`, plus 1; 0 if there is none;
+  - `tailor submit` calls `finalize(..., revisions=round)`;
+  - `critic submit` on "revise": if the version's `revisions < tailor.max_critic_revisions`,
+    the job goes back to `tailoring`; else it goes to the human queue `critic` and status
+    `human`. With the default of 2 this gives at most 3 versions.
+- **Overflow add-back** (P1-04): split `_add_overflow` into the LLM part and a pure
+  `accept_overflow(ctx, content, texts: dict[str, str]) -> int`. It holds the add-back loop:
+  keyword-limit check, max bullets per role, original bullet order. Both paths use it.
+- **Answer keys** (P1-09): form questions use `key = "q:" + _norm(label)[:80]` (`_norm` from
+  `jobhunter/apply/answers.py`); standard questions use `key = "std:" + <standard_answers
+  key>`. The Resolver looks up `drafted_answers` by `(job_id, "q:" + _norm(field.label)[:80])`.
+
 ---
 
 ## Phase 1: app commands for the seats (Claude Code)
