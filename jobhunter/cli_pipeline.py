@@ -413,6 +413,44 @@ def tailor_release(
     echo(f"released {seat.release(open_db(), job)} job(s)")
 
 
+critic_app = typer.Typer(help="Work with the critic seat.", no_args_is_help=True)
+app.add_typer(critic_app, name="critic")
+
+
+@critic_app.command("prepare")
+def critic_prepare(
+    limit: int = typer.Option(5, "--limit", help="Max resumes for the critic seat."),
+    out: Path | None = typer.Option(None, "--out", help="Where to write critic.in.json."),
+) -> None:
+    """Write the latest verified resume of every 'critic_pending' job for the critic seat."""
+    import json
+
+    from jobhunter.context import load_ctx
+    from jobhunter.critic import seat
+
+    path = seat.prepare(load_ctx(), limit, out)
+    n = len(json.loads(path.read_text(encoding="utf-8"))["items"])
+    echo(f"{n} resume(s) for the critic: {path}" if n else f"nothing to critique: {path}")
+
+
+@critic_app.command("submit")
+def critic_submit(file: Path = typer.Option(..., "--file", help="The seat's critic.out.json.")
+                  ) -> None:
+    """Record the critic's verdicts: pass -> answers_pending; revise -> tailor again or human."""
+    from jobhunter.context import load_ctx
+    from jobhunter.critic import seat
+
+    summary = seat.submit(load_ctx(), file)
+    for item in summary.items:
+        if item["ok"]:
+            echo(f"job {item['job_id']}: {item['verdict']} -> {item['status']}")
+        else:
+            echo(f"resume {item['resume_version_id']}: FAILED {'; '.join(item['errors'])}")
+    echo(f"result: {summary.path}")
+    if not summary.ok:
+        raise typer.Exit(1)
+
+
 @app.command("verify")
 def verify_cmd(version_id: int = typer.Argument(..., help="resume_versions id")) -> None:
     """Re-run the deterministic verifier on a saved resume version (DOCX + PDF)."""

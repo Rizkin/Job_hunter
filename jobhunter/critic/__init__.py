@@ -43,6 +43,23 @@ def _num(value: Any) -> float:
         return 0.0
 
 
+def parse_verdict(data: Any, bullet_ids: set[str], model: str = "") -> CriticResult:
+    """Turn a critic's JSON into a CriticResult. Per-bullet suggestions for ids that aren't in
+    the resume are dropped; anything other than verdict 'pass' counts as 'revise'."""
+    if not isinstance(data, dict):
+        return CriticResult(verdict="revise", red_flags=["critic returned no JSON object"])
+    revisions = [
+        {"bullet_id": str(r.get("bullet_id")), "suggestion": str(r.get("suggestion", ""))[:300]}
+        for r in data.get("revisions") or [] if isinstance(r, dict)
+        and str(r.get("bullet_id")) in bullet_ids
+    ]
+    verdict = "pass" if str(data.get("verdict", "")).lower() == "pass" else "revise"
+    return CriticResult(verdict=verdict, alignment=_num(data.get("alignment")),
+                        clarity=_num(data.get("clarity")), stuffing=bool(data.get("stuffing")),
+                        red_flags=[str(x)[:200] for x in data.get("red_flags") or []][:10],
+                        revisions=revisions, model=model)
+
+
 def critique(client: LLMClient, settings: Settings, *, title: str, company: str, jd: str,
              resume: str, bullet_ids: set[str], fake_verdict: dict[str, Any] | None = None,
              job_id: int | None = None) -> CriticResult:
@@ -60,15 +77,4 @@ def critique(client: LLMClient, settings: Settings, *, title: str, company: str,
         data = res.json()
     except LLMError as exc:
         return CriticResult(verdict="revise", red_flags=[f"critic failed: {exc}"])
-    if not isinstance(data, dict):
-        return CriticResult(verdict="revise", red_flags=["critic returned no JSON object"])
-    revisions = [
-        {"bullet_id": str(r.get("bullet_id")), "suggestion": str(r.get("suggestion", ""))[:300]}
-        for r in data.get("revisions") or [] if isinstance(r, dict)
-        and str(r.get("bullet_id")) in bullet_ids
-    ]
-    verdict = "pass" if str(data.get("verdict", "")).lower() == "pass" else "revise"
-    return CriticResult(verdict=verdict, alignment=_num(data.get("alignment")),
-                        clarity=_num(data.get("clarity")), stuffing=bool(data.get("stuffing")),
-                        red_flags=[str(x)[:200] for x in data.get("red_flags") or []][:10],
-                        revisions=revisions, model=f"{res.provider}/{res.model}")
+    return parse_verdict(data, bullet_ids, f"{res.provider}/{res.model}")
