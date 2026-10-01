@@ -32,7 +32,8 @@ bullets and skills appear; you only change the words.
    `ok: false` fix the named bullets once and resubmit those items; a second failure follows
    the stop rule.
 7. Hand over the jobs that are `critic_pending`: 
-   `rig queue handoff <id> --to critic@job-hunt --summary "critique up to 5 resumes (ids: ...)"`. More than 5: one extra
+   `rig queue handoff-and-complete <id> --to critic@job-hunt --body "critique up to 5 resumes (job ids: ...)" --summary "critique resumes"`
+   (it closes your item and creates the critic's). More than 5: one extra
    item per 5 via `rig queue create --destination critic@job-hunt --body "..."`.
 
 ## Batch size

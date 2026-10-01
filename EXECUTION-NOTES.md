@@ -2,7 +2,11 @@
 
 Recorded while executing IMPLEMENTATION-PLAN.md section B. None blocked a task.
 
-- **P2-04..08 / P2-09: OpenRig queue and env details are unverified.** The role files use
+- **Verified on the user's OpenRig 0.6.2 (1 Oct 2026):** `rig queue close` does not exist. Role files now use
+  `handoff-and-complete <id> --to <seat>@job-hunt --body ... --summary ...` to pass work on and
+  `update <id> --state done --closure-reason no-follow-on --note ...` to finish. Preflight passed and all
+  five seats launched and waited for work.
+- **Earlier note (superseded for queue commands; `JH_SEAT` still unverified):** The role files use
   `rig queue claim`, `rig queue handoff <id> --to <seat>@job-hunt`, `rig queue create
   --destination ...`, `rig queue close` and `rig send`. `handoff`, `claim`, `show` and `send` come
   from the old reviewer role file (validated against OpenRig 0.6.0); `create` follows the plan;

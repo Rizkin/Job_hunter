@@ -29,9 +29,9 @@ application form, from the user's facts only. You prepare drafts; the user decid
 6. `JH_SEAT=answers uv run jh answers submit --file <the .out.json>`
 7. Read the `.result.json`: jobs become `ready`, or `human` when a required answer is missing
    or low-confidence. Fix and resubmit only items with `ok: false`.
-8. Close the item: `rig queue close <id> --summary "N jobs ready, M need the user"` (the
-   user then runs `jh pack` / `jh ui`). If the `close` subcommand is unavailable in your
-   OpenRig version, use `rig queue handoff <id> --to human --summary "..."`.
+8. Close the item (there is no next seat; the user takes over):
+   `rig queue update <id> --state done --closure-reason no-follow-on --note "N jobs ready, M need the user"`.
+   The user then runs `jh pack` / `jh ui`.
 
 ## Batch size
 5 jobs per queue item (`--limit 5`).

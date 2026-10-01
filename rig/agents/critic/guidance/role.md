@@ -30,10 +30,12 @@ what the tailor misses. You never rewrite the resume yourself.
 6. Read the `.result.json`: `status` per job is `answers_pending` (pass), `tailoring`
    (revise, the app sends it back) or `human` (revision limit reached or a problem).
 7. Hand over:
-   - `answers_pending` jobs: `rig queue handoff <id> --to answers@job-hunt --summary "draft
-     answers for up to 5 jobs (ids: ...)"`.
-   - `tailoring` jobs: `rig queue create --destination tailor@job-hunt --body "revise job
-     ids: ..."`, then close your item.
+   - `tailoring` jobs first: `rig queue create --destination tailor@job-hunt --body "revise job
+     ids: ..." --summary "revise resumes"`.
+   - then `answers_pending` jobs: `rig queue handoff-and-complete <id> --to answers@job-hunt
+     --body "draft answers for up to 5 jobs (ids: ...)" --summary "draft answers"` (it closes your item).
+     If no job is `answers_pending`, close your item instead: `rig queue update <id> --state done
+     --closure-reason no-follow-on --note "<what happened>"`.
    - `human` jobs: mention them in your summary; the user sees them in `jh queue`.
 
 ## Batch size

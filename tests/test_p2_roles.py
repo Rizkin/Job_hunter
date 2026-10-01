@@ -39,7 +39,8 @@ def test_role_has_the_standard_sections(seat):
         assert heading in text, f"{seat}: missing {heading}"
     assert "rig whoami --json" in text and "rig queue list --mine" in text
     assert "rig queue claim" in text
-    assert "rig queue handoff" in text or "rig queue close" in text
+    assert "rig queue handoff-and-complete" in text or "--closure-reason" in text
+    assert "rig queue close" not in text          # no such command in OpenRig 0.6.2
     assert f"JH_SEAT={seat} uv run jh" in text
     assert text.index("## Never do") > text.index("## The loop")
 
@@ -70,7 +71,7 @@ def test_scout_runs_the_three_discovery_commands():
 def test_hand_off_goes_to_the_next_seat():
     nxt = {"scout": "screener", "screener": "tailor", "tailor": "critic", "critic": "answers"}
     for seat, to in nxt.items():
-        assert f"--to {to}@job-hunt" in role(seat)
+        assert f"handoff-and-complete <id> --to {to}@job-hunt" in " ".join(role(seat).split())
     assert "tailor@job-hunt" in role("critic")        # revisions go back
 
 

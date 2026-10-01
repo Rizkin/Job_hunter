@@ -28,10 +28,11 @@ slice and write an evidence-based fit rubric. Code already removed the obvious n
 5. `JH_SEAT=screener uv run jh score submit --file <the .out.json>`
 6. Read the `.result.json` it prints. Each item has `ok`, `status` (`fit` or `archived`) and
    `errors`. Fix and resubmit only items with `ok: false` (see the stop rule).
-7. Hand over the fit jobs: `rig queue handoff <id> --to tailor@job-hunt --summary "tailor up
-   to 5 fit jobs (ids: ...)"`. If more than 5 jobs are `fit`, create one extra tailor item
+7. Hand over the fit jobs: `rig queue handoff-and-complete <id> --to tailor@job-hunt
+   --body "tailor up to 5 fit jobs" --summary "tailor fit jobs"` (it closes your item and creates the tailor's). If more than 5 jobs are `fit`, create one extra tailor item
    per 5 with `rig queue create --destination tailor@job-hunt --body "..."`. If no job is
-   `fit`, close the item with "0 fit" and do not hand over.
+   `fit`, close the item without handing over: `rig queue update <id> --state done
+   --closure-reason no-follow-on --note "0 fit"`.
 
 ## Batch size
 20 jobs per queue item (`--limit 20`).

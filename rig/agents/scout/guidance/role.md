@@ -22,10 +22,12 @@ tell the screener how many are waiting. You judge nothing about fit.
    (jobs). Portal jobs without a JD are not counted; they sit in the human queue
    (`JH_SEAT=scout uv run jh queue`) for the user.
 4. Hand over, one screener item per 20 new jobs (round up):
-   `rig queue handoff <id> --to screener@job-hunt --summary "screen up to 20 jobs (N new)"`.
+   `rig queue handoff-and-complete <id> --to screener@job-hunt --body "screen up to 20 jobs (N new)" --summary "screen up to 20 jobs"`
+   (it closes your item and creates the screener's in one step).
    If you need several items, create the extra ones with
    `rig queue create --destination screener@job-hunt --body "screen up to 20 jobs"`.
-5. If nothing is new, close the item and say "0 new jobs" in the summary. Do not hand over.
+5. If nothing is new, close your item without handing over:
+   `rig queue update <id> --state done --closure-reason no-follow-on --note "0 new jobs"`.
 
 ## Batch size
 No batch. Discovery covers the whole watchlist. The screener batch is 20 jobs per item.

@@ -7,10 +7,9 @@ are in `rig/CULTURE.md`. Seats use the app only through `uv run jh ...` commands
 
 Everything below runs in **Ubuntu on WSL2**. Windows is for viewing the results.
 
-> Status: written from the design, not yet run on your machine. The first launch (`rig spec
-> preflight`) is a shared step with Claude Code; if it complains, paste the output back and
-> the YAML or role files get fixed. Queue command names (`rig queue claim | handoff | create |
-> close`) are the ones OpenRig's own docs use; the preflight/first run confirms them.
+> Status: preflight and `rig up` passed on OpenRig 0.6.2 and all five seats launched and waited
+> for work. Queue commands used by the seats: `rig queue claim`, `handoff-and-complete`, `create`,
+> `update --state done --closure-reason ...`. Not yet exercised with real work: that is the pilot.
 
 ## 1. Machine setup (once)
 - PowerShell (admin): `wsl --install -d Ubuntu`, reboot.
