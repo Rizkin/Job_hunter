@@ -22,6 +22,17 @@ def _task(settings: Settings, preferred: str, fallback: str) -> str:
     return preferred if preferred in settings.models else fallback
 
 
+def check_rewrite(text: str, source_text: str, source_skills: list[str], profile: MasterProfile,
+                  vocab: Vocabulary) -> list[str]:
+    """Why a reworded bullet is unacceptable (empty list = fine): empty, far longer than the
+    source, or any fact the verifier rejects (invented tool or number, familiar skill...)."""
+    if not text:
+        return ["empty text"]
+    if len(text) > max(260, int(len(source_text) * 1.6)):
+        return ["much longer than the source bullet"]
+    return [str(p) for p in check_bullet_text(text, source_text, source_skills, profile, vocab)]
+
+
 def rewrite_bullets(client: LLMClient, settings: Settings, content: TailoredResume,
                     profile: MasterProfile, vocab: Vocabulary, title: str,
                     bullet_ids: list[str] | None = None, feedback: str = "",
@@ -59,11 +70,9 @@ def rewrite_bullets(client: LLMClient, settings: Settings, content: TailoredResu
             continue
         text = " ".join(str(item.get("text", "")).split())
         src = bullets[item["id"]]
-        if not text or len(text) > max(260, int(len(src.text) * 1.6)):
-            continue
-        problems = check_bullet_text(text, src.text, src.skills, profile, vocab)
+        problems = check_rewrite(text, src.text, src.skills, profile, vocab)
         if problems:
-            log.info("rejected rewrite of %s: %s", item["id"], "; ".join(map(str, problems)))
+            log.info("rejected rewrite of %s: %s", item["id"], "; ".join(problems))
             continue
         accepted[item["id"]] = text
     return accepted
