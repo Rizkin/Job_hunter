@@ -1,9 +1,17 @@
 # STATUS
 
-Branch: `cloud-build-1uvhzy`. Built by Claude Code (cloud); self-reviewed
-against `rig/agents/reviewer/guidance/role.md`.
+Branch: `cloud-build-1uvhzy` (PR #4: OpenRig runtime, Phase 1 + 2). Built by Claude Code
+(cloud); self-reviewed against the "Review checklist" in `CONVENTIONS.md`. Running the product
+is done by the OpenRig runtime team (`OPENRIG-RUNTIME.md`); Claude Code only develops.
 
 ## Needs human
+0. **Runtime team, first launch (P2-10).** In WSL, in `~/code/job-hunter`:
+   `rig spec preflight rig.yaml`, then `rig up rig.yaml`, and paste the output to Claude Code.
+   The queue commands in `rig/agents/*/guidance/role.md` (`claim`, `handoff`, `create`, `close`)
+   and `JH_SEAT` delivery are unverified against your OpenRig version (see
+   `EXECUTION-NOTES.md`). Also: one OpenRouter key with a $5 limit (`README-OPENRIG.md`
+   section 3). Then run the pilot (`PILOT.md`). Seat models are in `rig.yaml`; changing one is
+   your decision (`scripts/set-models.sh`).
 1. Create your real files (git-ignored, never read by the builder):
    `profile/master_profile.yaml`, `constraints.yaml`, `answers.yaml`,
    `profile/skill_catalog.yaml` (`uv run jh skills init`), `config/settings.yaml`,
@@ -18,8 +26,9 @@ against `rig/agents/reviewer/guidance/role.md`.
 3. Run the live eval once real model ids and keys are set:
    `uv run jh eval --live` (about 20 screen calls, well under $0.05) and check
    `evals\REPORT.md`. Offline numbers are optimistic (same author wrote labels and scorer).
-4. Set real model ids in `config/settings.yaml` (`REPLACE`), keeping tailor and
-   critic on different providers.
+4. Direct path only (offline/test path and per-seat fallback): set real model ids in
+   `config/settings.yaml` (`REPLACE`), keeping tailor and critic on different providers. The
+   runtime seats take their models from `rig.yaml` instead.
 5. Install LibreOffice **with Writer** (PDF resumes) and `uv run playwright install
    chromium`; `uv run jh doctor` checks both. The cloud container had no Writer, so the
    real PDF round-trip test was skipped here; it runs in your `uv run pytest -q`.
@@ -39,6 +48,10 @@ against `rig/agents/reviewer/guidance/role.md`.
 | M4 Verify + critic | done |
 | M5 Apply | done (dry_run default; tested only against local HTML replicas) |
 | M6 Tracker + UI | done (stdlib web UI instead of Datasette, see Known limits) |
+| Phase 1 Seat commands | done: `jh score/tailor/critic/answers prepare \| submit`, headless dry run + stored form questions, agent-submission gate, `jh pack`, doctor rig check, offline end-to-end test |
+| Phase 2 Runtime team | done in files, **not yet launched**: `rig.yaml` (5 seats), `rig/agents/<seat>/`, `rig/CULTURE.md`, `scripts/set-models.sh`, `README-OPENRIG.md` |
+| Phase 3 Pilot | runbook ready (`PILOT.md`); waits for your launch |
+| Phase 4 Tune | daily scout schedule documented (`README-OPENRIG.md` section 9); batch/model tuning and the agent-submission experiment wait for the pilot |
 
 ## Test it now (Windows PowerShell, in the repo folder)
 ```powershell
@@ -112,6 +125,20 @@ uv run jh ui                                  # http://127.0.0.1:8765
 ```
 Tests: `uv run pytest -q tests\test_m6_tracker.py`
 
+### Seat flow commands (PowerShell, offline files; no model is called by these)
+```powershell
+uv run jh --fake-llm discover import-mail tests\fixtures\mail
+uv run jh score prepare --limit 20            # prints data\rig-work\screener\<stamp>-score.in.json
+# a seat (or you) writes the .out.json next to it, then:
+uv run jh score submit --file data\rig-work\screener\<stamp>-score.out.json
+uv run jh tailor prepare; uv run jh critic prepare; uv run jh answers prepare   # same pattern
+uv run jh score release --all                 # give back jobs a seat never answered
+uv run jh pack; ii output\index.html          # apply pages
+uv run jh doctor                              # also checks rig.yaml
+```
+Tests: `uv run pytest -q tests\test_p1_seat_flow.py tests\test_p2_roles.py tests\test_p2_rig.py`
+(the first drives the whole flow with scripted seats and asserts zero `llm_calls`).
+
 ### Whole pipeline offline, zero spend (PowerShell)
 ```powershell
 uv run jh --fake-llm discover import-mail tests\fixtures\mail
@@ -120,6 +147,13 @@ uv run jh --fake-llm score; uv run jh --fake-llm tailor; uv run jh ui
 ```
 
 ## Known limits
+- Runtime team: written from the design and tested only with scripted seats. Real seats
+  (Pi agents on OpenRouter models) have not run yet; quality, token use and cost per seat are
+  estimates until the pilot. The critic model bills hidden reasoning tokens.
+- Seat resumes are verified in code, but a seat that is weak at rewording just produces
+  fewer accepted rewrites (the original wording is kept), not a worse resume.
+- Seat runs of `jh apply` are always dry runs unless `apply.agent_submit: true` and the
+  adapter is in `auto`; no adapter is in `auto` until you earn it.
 - Stack notes: as CONVENTIONS.md, except the review UI is a small stdlib HTTP server
   (`jobhunter/ui/web.py`, 127.0.0.1 only) instead of Datasette: Datasette is read-only
   by default and the review queue needs approve / reject / edit with re-verification.

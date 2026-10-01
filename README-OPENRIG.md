@@ -90,7 +90,7 @@ jobs to the tailor, then critic (revisions loop back to the tailor, max 2 rounds
 answers. You can also send any seat an item directly, e.g.
 `rig send screener@job-hunt "screen up to 20 jobs"`.
 
-If a seat gets stuck on a claim: `uv run jh score release` or `uv run jh tailor release`
+If a seat gets stuck on a claim: `uv run jh score release --all` or `uv run jh tailor release --all`
 returns the jobs to the queue.
 
 ## 8. Watch, review, apply

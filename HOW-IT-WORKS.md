@@ -1,13 +1,17 @@
 # How job-hunter works
 
-This folder contains two things:
+This folder contains three things:
 
 1. **A spec for the job-hunter app** (`PROJECT.md`): software that finds jobs,
    checks your fit, tailors your resume, fills applications and tracks it all.
-2. **A three-agent OpenRig team that builds it** (`rig.yaml`, `rig/`).
+2. **The app itself**, built and reviewed by **Claude Code** (software engineering and
+   documents only).
+3. **An OpenRig runtime team** (`rig.yaml`, `rig/`) of five seats that RUNS the app: scout,
+   screener, tailor, critic, answers. Each is a Pi agent on an OpenRouter model you chose.
+   They use the app only through `jh` commands.
 
-Building costs API credit for the three agents (OpenRouter, Anthropic or OpenAI, per seat). Running the finished app
-costs a few cents per application across OpenRouter, Claude and OpenAI.
+Running costs a few cents per 100 discovered jobs on OpenRouter (about $0.09-0.14 with the
+chosen models; `OPENRIG-RUNTIME.md` section 8). Each key has a $5 limit.
 
 ---
 
@@ -17,10 +21,11 @@ costs a few cents per application across OpenRouter, Claude and OpenAI.
 |---|---|---|
 | Discover | Pulls jobs from company career pages (Greenhouse, Lever, Ashby public job feeds), from portal alert emails (LinkedIn, Naukri, Indeed, Instahyre, Foundit, Wellfound), and from links you paste | App |
 | Filter | Skips jobs that break your constraints: location, visa, years of experience, dealbreakers, blocked companies | App, no AI |
-| Score | A cheap AI model scores fit against your master profile; below 80% is archived with reasons | App |
-| Tailor | Picks, rewords and reorders facts from your master profile to match the JD; renders your own DOCX design, plus a PDF | App |
-| Verify | Code checks that titles, companies, dates and education are untouched and every skill or number comes from your profile; then a second AI from a different company critiques the result | App |
-| Apply | Company forms: fills everything, then dry run → you approve → automatic, per form type, once it has earned your trust. Portal jobs: opens the page with everything ready; you click | App + you |
+| Score | The screener seat scores fit against your master profile; below 80% is archived with reasons | Screener seat; code checks the evidence |
+| Tailor | Code picks the facts; the tailor seat rewords them for the JD; the app renders your own DOCX design, plus a PDF | Tailor seat + app |
+| Verify | Code checks that titles, companies, dates and education are untouched and every skill or number comes from your profile; then the critic seat (a different vendor than the tailor) critiques the result and can send it back twice | App + critic seat |
+| Answers | The answers seat drafts replies to open form questions from your facts only; low confidence goes to you | Answers seat + app |
+| Apply | Company forms: fills everything, then dry run → you approve → automatic, per form type, once it has earned your trust. Portal jobs: `jh pack` / `jh assist` open the page with everything ready; you click. You submit; seats may only if you turn on `apply.agent_submit` and the form type is in `auto` | App + you |
 | Track | Every job, portal, resume version (with a fingerprint of the exact file), status and AI cost in SQLite, with CSV export and a local UI | App |
 
 ### Why portals are "assist" and company forms are "auto"
@@ -50,16 +55,19 @@ provider has a hard spending cap; `jh budget` shows spend and days remaining.
 
 ---
 
-## The build team
+## The runtime team
 
-| Seat | Job |
-|---|---|
-| `build-owner@job-hunter` | Plans, builds most of the code (database, discovery, form filling, CLI, UI), integrates reviewed work, keeps STATUS.md |
-| `build-resume@job-hunter` | The "resume brain": fit rubric, tailoring, the critic, prompts, and an evaluation set that measures whether scoring and tailoring actually work |
-| `qa-reviewer@job-hunter` | Re-runs every test, checks honesty and safety rules, sends work back with specific fixes |
+| Seat | Job | Model (default) |
+|---|---|---|
+| `scout@job-hunt` | Runs discovery, tells the screener how many new jobs wait | deepseek-v4.1-flash |
+| `screener@job-hunt` | Fit-scores the JDs that passed the rule filters (batches of 20) | deepseek-v4.1-flash |
+| `tailor@job-hunt` | Rewords chosen bullets and the summary (batches of 5) | deepseek-v4-pro |
+| `critic@job-hunt` | Cross-checks each resume against the JD: pass or revise (batches of 5) | glm-5.3 |
+| `answers@job-hunt` | Drafts answers to application questions from facts (batches of 5) | qwen3.8-flash |
 
-Work moves through the OpenRig queue: tasks in `tasks/`, builder claims in
-`handoffs/`, verdicts in `reviews/`, and the running summary in `STATUS.md`.
+Work moves through the OpenRig queue, one `jh ... prepare` / `submit` file pair per batch
+(`data/rig-work/<seat>/`). The app re-checks every output in code. You review in `jh ui` and
+`jh pack`. Which model each seat uses is your decision; change it with `scripts/set-models.sh`.
 
 ---
 
@@ -67,14 +75,18 @@ Work moves through the OpenRig queue: tasks in `tasks/`, builder claims in
 
 | File | Purpose |
 |---|---|
-| `rig.yaml` | The team: 3 seats, their models (any of OpenRouter / Anthropic / OpenAI), who delegates to and reviews whom |
-| `rig/agents/*/guidance/role.md` | Each agent's job description, typed in at startup |
-| `rig/CULTURE.md` | Hard rules for all agents (no real submissions while building, no invented facts, no portal bots, no captcha solving, budget caps, privacy) |
+| `rig.yaml` | The runtime team: 5 seats, their models, who hands work to whom |
+| `rig/agents/<seat>/guidance/role.md` | Each seat's job, exact commands, quality rules and never-do list |
+| `rig/CULTURE.md` | Hard rules, in sections for Claude Code and for the runtime seats (no invented facts, no portal bots, no captcha solving, budget caps, privacy, the submission gate) |
+| `CLAUDE.md` | The non-negotiable operating model: who builds, who runs, who decides models |
+| `OPENRIG-RUNTIME.md`, `IMPLEMENTATION-PLAN.md`, `EXECUTION-NOTES.md` | Runtime design, the task plan that was executed, and the decisions it left open |
+| `PILOT.md` | Runbook for the first 20-job run |
+| `STATUS.md` | Current status, what to test, known limits |
 | `PROJECT.md` | The app spec: milestones M0-M6 with acceptance criteria |
-| `CONVENTIONS.md` | Tech stack, folder ownership, tests, and the guard test that enforces the rules |
+| `CONVENTIONS.md` | Tech stack, ownership, tests, the review checklist, and the guard tests that enforce the rules |
 | `profile/*.example.yaml` | Templates for YOUR inputs: master profile, constraints, form answers |
 | `config/*.example.yaml` | App settings (models, budgets, apply modes) and company watchlist |
 | `.env.example` | Where the app's API keys go |
-| `scripts/set-models.sh` | Fills in the build models in `rig.yaml` |
+| `scripts/set-models.sh` | Sets the five seat models in `rig.yaml` (refuses tailor and critic from one vendor) |
 | `windows/wslconfig.txt` | WSL memory/CPU caps for your laptop |
-| `README-OPENRIG.md` | Install and launch steps |
+| `README-OPENRIG.md` | Install, launch, schedule and stop steps for the runtime team in WSL |

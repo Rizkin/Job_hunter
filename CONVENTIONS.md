@@ -4,6 +4,10 @@
 - Python 3.11+, managed with `uv` (`uv sync`, `uv run pytest`).
 - CLI: `typer`, entry point `jh`.
 - Storage: SQLite at `data/jobhunter.sqlite` (WAL mode), plain SQL migrations.
+- Runtime seats: the product can be run by an OpenRig team through `jh <step> prepare | submit`
+  files (`jobhunter/seatio.py`, `jobhunter/*/seat.py`, work files in `data/rig-work/`). The
+  direct-API commands remain the offline/test path and per-seat fallback. Seats are told
+  nothing but what `prepare` writes; everything they return is re-checked in code.
 - LLM access: `litellm` (one interface for OpenRouter, Anthropic, OpenAI, plus
   cost calculation), wrapped by our own `jobhunter/llm/` client that enforces
   budgets and logs every call.
@@ -40,7 +44,10 @@ the real file if present and fail with a clear message if missing.
   - any portal domain (`linkedin.com`, `naukri.com`, `indeed.`,
     `instahyre.com`, `foundit.in`, `wellfound.com`) appears outside
     `jobhunter/discover/email_alerts/` and `jobhunter/assist/`;
-  - any test performs a real network request.
+  - any test performs a real network request;
+  - `CLAUDE.md` loses its NON-NEGOTIABLE section.
+  Role-file guard tests (`tests/test_p2_roles.py`) check each seat's instructions name their
+  commands and carry the never-do list.
 
 ## Logging and debugging (the user debugs on their own laptop)
 - One setup in `jobhunter/logging.py` (stdlib `logging`), configured once by

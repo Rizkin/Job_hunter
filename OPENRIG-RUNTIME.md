@@ -1,7 +1,9 @@
 # OpenRig runtime design
 
-Status: decisions approved by the user on 1 Oct 2026 (section 10). Nothing in this file is
-built yet. The step-by-step build plan is `IMPLEMENTATION-PLAN.md`.
+Status: decisions approved by the user on 1 Oct 2026 (section 10). Phases 1 and 2 are built
+(PR #4, see `STATUS.md`) and tested offline with scripted seats; the first real launch (preflight
+in WSL) and the pilot are next. The step-by-step build plan was `IMPLEMENTATION-PLAN.md`;
+decisions it left open are in `EXECUTION-NOTES.md`.
 
 ## 1. Who does what
 
@@ -75,7 +77,7 @@ critic (pass) -> answers (queue item: up to 5 jobs)
 - The dry-run submit guard and the agent-submission gate (section 6).
 - The SQLite DB is the single source of truth. Seats change it only through `jh` commands.
 
-## 5. New `jh` commands (Phase 1)
+## 5. New `jh` commands (Phase 1, built)
 
 | Command | Does |
 |---|---|
@@ -87,6 +89,7 @@ critic (pass) -> answers (queue item: up to 5 jobs)
 | `jh answers prepare` / `submit` | open questions + facts in, drafts with a confidence score out |
 | `jh apply run --dry-run --headless` | dry run without a window, for the answers seat |
 | `jh pack` | per-job apply folders (resume, answers, search links per portal) + an index page for you |
+| `jh score release` / `jh tailor release` | returns jobs a seat claimed but never answered (`--job N` or `--all`) |
 | `jh doctor` | also checks the runtime rig: seats present, model ids set, tailor and critic from different vendors |
 
 The existing direct-API commands (`jh score`, `jh tailor` with the models in
@@ -141,20 +144,21 @@ Assumptions, to be replaced by the pilot's real numbers:
 
 The task-by-task breakdown is in `IMPLEMENTATION-PLAN.md`.
 
-| Phase | What | Who | Starts after |
+| Phase | What | Who | Status |
 |---|---|---|---|
 | 0 | This document, the plan, corrected rule text | Claude Code | done (PR #3) |
-| 1 | prepare/submit commands, headless dry run, stored answers, agent-submit gate, `jh pack`, doctor checks, tests with fake seat outputs | Claude Code | your go |
-| 2 | `rig.yaml` for the 5 seats, a `role.md` per seat, runtime `CULTURE.md`, launch steps in `README-OPENRIG.md`, model-setting script | Claude Code | Phase 1 merged |
-| 3 | Pilot: 20 real jobs end to end; measure tokens, cost and quality | you run it, Claude Code fixes | Phase 2 merged |
+| 1 | prepare/submit commands, headless dry run, stored answers, agent-submit gate, `jh pack`, doctor checks, tests with fake seat outputs | Claude Code | **done** (PR #4) |
+| 2 | `rig.yaml` for the 5 seats, a `role.md` per seat, runtime `CULTURE.md`, launch steps in `README-OPENRIG.md`, model-setting script | Claude Code | **written** (PR #4); not yet launched: needs your WSL preflight |
+| 3 | Pilot: 20 real jobs end to end; measure tokens, cost and quality | you run it, Claude Code fixes | runbook `PILOT.md` ready; after launch |
 | 4 | Tune batch sizes and models; daily schedule for the scout; agent-submission experiment | Claude Code + you | the pilot |
 
-Retired in Phase 2: the build-team seats in the current `rig.yaml` (owner, resume,
-reviewer). The reviewer checklist that Claude Code uses moves into `CONVENTIONS.md`.
+Retired in Phase 2: the build-team seats (owner, resume, reviewer). The reviewer checklist that
+Claude Code uses is now in `CONVENTIONS.md` ("Review checklist").
 
-Details to verify against your installed OpenRig version in Phase 2 (`rig spec preflight`):
-queue commands used between seats, a critic -> tailor edge for revisions, and passing
-`JH_SEAT` to seats.
+Still to verify against your installed OpenRig version (`rig spec preflight`, task P2-10):
+the queue commands used between seats (`claim`, `handoff`, `create`, `close`), and passing
+`JH_SEAT` to seats (the role files prefix every command with `JH_SEAT=<seat>` meanwhile).
+The critic -> tailor edge is in `rig.yaml`.
 
 ## 10. Decisions (approved by the user, 1 Oct 2026)
 

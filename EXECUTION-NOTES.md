@@ -21,7 +21,8 @@ Recorded while executing IMPLEMENTATION-PLAN.md section B. None blocked a task.
   The final tree is consistent, and `tests/test_p2_roles.py` checks it.
 - **P4-02 shipped inside README-OPENRIG.md** (section 9) as the plan says; it was committed after
   P3-01 as its own commit.
-- **Skipped on purpose:** P1-13 (README/STATUS: needs the user's OK) and P2-10 (the user's WSL
-  preflight).
+- **P1-13 done after the user's OK** (README.md, STATUS.md, and on request every other .md: HOW-IT-WORKS,
+  PROJECT, OPENRIG-RUNTIME, CONVENTIONS, IMPLEMENTATION-PLAN status, profile/README).
+- **Skipped on purpose:** P2-10 (the user's WSL preflight).
 - **Browser tests:** Chromium is installed in this sandbox, so none were skipped for that reason
   (one test skips for a missing optional tool; see the final test line).

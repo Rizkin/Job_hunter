@@ -1,5 +1,9 @@
 # job-hunter: discover, score, tailor, apply, track
 
+> Built and reviewed by Claude Code. The finished product is run by the OpenRig runtime team
+> (scout, screener, tailor, critic, answers) through the `jh ... prepare | submit` commands:
+> see "Runtime" below, `OPENRIG-RUNTIME.md` and `CLAUDE.md`.
+
 ## Goal
 Apply to a high volume of well-matched jobs (target 500 to 1,000 per week)
 with a resume tailored to each posting, while staying honest, inside a small
@@ -38,7 +42,7 @@ API budget, and without putting the user's portal accounts at risk.
 
 ## Milestones
 
-### M0 — Scaffold (build-owner)
+### M0 — Scaffold
 - `uv` project, package layout per CONVENTIONS.md, `jh --help`.
 - SQLite schema and migrations: `jobs`, `job_sources`, `fit_scores`,
   `resume_versions` (path, sha256, cluster, job id), `applications` (portal,
@@ -56,7 +60,7 @@ API budget, and without putting the user's portal accounts at risk.
 - Acceptance: `make check` green; loading the example files validates;
   `jh doctor` runs on a machine with no config and explains what's missing.
 
-### M1 — Discovery (build-owner)
+### M1 — Discovery
 - Company career pages via public job-board APIs: Greenhouse, Lever, Ashby
   (JSON, no login). `jh companies add <careers-url>` detects the ATS and
   board token and writes `companies.yaml`.
@@ -68,7 +72,7 @@ API budget, and without putting the user's portal accounts at risk.
 - Jobs without full JD text are marked `needs_jd` and go to the human queue.
 - Acceptance: fixture-based tests per source; re-import creates no duplicates.
 
-### M2 — Fit scoring (build-resume)
+### M2 — Fit scoring
 - Deterministic prefilter first: location and remote eligibility, years of
   experience range, dealbreakers, blocked companies, stated salary.
 - Then a cheap-model rubric returning JSON: must-haves matched (each with the
@@ -79,7 +83,7 @@ API budget, and without putting the user's portal accounts at risk.
   report precision and recall at the threshold in `evals/REPORT.md`.
 - Acceptance: deterministic filters fully unit-tested; eval report exists.
 
-### M3 — Tailoring (build-resume)
+### M3 — Tailoring
 - Cluster JDs by required skills; build one resume variant per cluster, then
   a cheap per-job pass for the summary line and skill ordering.
 - JD-optimized, never stuffed: the skills section shows only skills the JD
@@ -95,7 +99,7 @@ API budget, and without putting the user's portal accounts at risk.
 - Acceptance: golden tests with the fake persona; rendering preserves styles;
   PDF text extraction round-trips section headings.
 
-### M4 — Verify and critique (build-resume, with owner for plumbing)
+### M4 — Verify and critique
 - Deterministic verifier (must pass, no LLM): protected fields identical to
   the master profile; every skill, tool, project and number traceable to a
   master-profile id; "familiar" skills never appear inside bullets; page
@@ -107,7 +111,7 @@ API budget, and without putting the user's portal accounts at risk.
 - Acceptance: tests where a tampered resume (invented tool, changed date)
   is rejected every time.
 
-### M5 — Apply (build-owner)
+### M5 — Apply
 - Playwright adapters for Greenhouse, Lever and Ashby forms; answers from
   `answers.yaml`; qualification questions answered strictly from the fact
   bank; open questions drafted by LLM with a confidence score. Low
@@ -125,15 +129,33 @@ API budget, and without putting the user's portal accounts at risk.
 - Acceptance: tests against local HTML replicas of each form; dry-run can
   never click submit; promotion and demotion rules unit-tested.
 
-### M6 — Tracker and review UI (build-owner)
+### M6 — Tracker and review UI
 - `jh status`, `jh export --csv`, daily digest in `reports/`.
 - A small local web UI (Datasette to start, Streamlit or similar later):
   review queue (approve/reject/edit), job + JD + resume diff view, human
   queue, budgets, applications by portal and resume version.
 
+## Runtime (Phases 1-4, after M6)
+- **Seat commands** (Phase 1): `jh score|tailor|critic|answers prepare | submit`, with versioned
+  JSON files in `data/rig-work/<seat>/`. Code prepares (rules, selection, evidence) and
+  re-checks (verifier, evidence ids, fact check); the seat only judges or rewords. Job statuses
+  on this path: `new -> screening -> fit|archived`, `fit -> tailoring -> critic_pending`,
+  `-> answers_pending -> ready`, with `human` as the exit on any failure.
+- **Form questions**: `jh apply run --dry-run --headless` stores the questions it cannot answer;
+  drafted answers are kept per job and used by the form filler.
+- **Submission gate**: seats (env `JH_SEAT`) never submit unless `apply.agent_submit` is on
+  (default off) and the adapter is in earned `auto`; never on portals.
+- **`jh pack`**: apply folder per ready job and an index page for the human.
+- **Team** (Phase 2): `rig.yaml`, `rig/agents/<seat>/`, `rig/CULTURE.md`, `README-OPENRIG.md`.
+- **Pilot and tuning** (Phases 3-4): `PILOT.md`, then batch sizes, models (the user decides) and
+  the daily scout schedule.
+- Acceptance: the offline end-to-end test (`tests/test_p1_seat_flow.py`) passes with zero
+  model calls.
+
 ## Cost targets
 Screening at most ~$0.002 per JD; tailoring + critique at most ~$0.02 per
-application on average through cluster reuse. `jh budget` must show projected
+application on average through cluster reuse. With the runtime team's models the estimate is
+about $0.09-0.14 per 100 discovered jobs (`OPENRIG-RUNTIME.md` section 8). `jh budget` must show projected
 days remaining at the current rate.
 
 ## Definition of done

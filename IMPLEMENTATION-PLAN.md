@@ -2,6 +2,11 @@
 
 Design: `OPENRIG-RUNTIME.md` (approved 1 Oct 2026). This file breaks it into small tasks.
 
+**Status (1 Oct 2026):** section B was executed: P1-01…P1-12, P2-01…P2-09, P3-01 and P4-02 are
+done (PR #4); P1-13 (docs) is done too after the user's OK; P2-10 (WSL preflight) and the
+Phase 3 pilot wait for the user. Open decisions are in `EXECUTION-NOTES.md`. The rest of this
+file is kept as the record of what was asked.
+
 ## How to use this plan
 
 **Executing session: start with section B (execution protocol).** Nothing here may be
