@@ -1,16 +1,20 @@
-# Building job-hunter with OpenRig (Windows laptop, WSL2, Cursor)
+# Running job-hunter with OpenRig (WSL2)
 
-> Status: this file describes an earlier plan in which OpenRig built the app. Decided
-> since: Claude Code builds the app and OpenRig runs it (see `OPENRIG-RUNTIME.md`).
-> This file will be rewritten for the runtime team in Phase 2 of that plan.
+Claude Code builds the app; this OpenRig team **runs** it. Design and decisions:
+`OPENRIG-RUNTIME.md`. The five seats (scout, screener, tailor, critic, answers) are defined in
+`rig.yaml`; each one's instructions are `rig/agents/<seat>/guidance/role.md`; the hard rules
+are in `rig/CULTURE.md`. Seats use the app only through `uv run jh ...` commands.
 
-Validated against @openrig/cli 0.6.0 and Pi 0.87.1: `rig spec preflight`
-passes and all three seats launch with their roles.
+Everything below runs in **Ubuntu on WSL2**. Windows is for viewing the results.
 
-## 1. Machine setup (skip if done for perp-radar)
+> Status: written from the design, not yet run on your machine. The first launch (`rig spec
+> preflight`) is a shared step with Claude Code; if it complains, paste the output back and
+> the YAML or role files get fixed. Queue command names (`rig queue claim | handoff | create |
+> close`) are the ones OpenRig's own docs use; the preflight/first run confirms them.
+
+## 1. Machine setup (once)
 - PowerShell (admin): `wsl --install -d Ubuntu`, reboot.
 - Copy `windows/wslconfig.txt` to `C:\Users\<you>\.wslconfig`, then `wsl --shutdown`.
-- Cursor: Command Palette → "WSL: Connect to WSL". Everything below runs in Ubuntu.
 
 ```bash
 sudo apt update && sudo apt install -y tmux git build-essential curl libreoffice-writer
@@ -19,76 +23,87 @@ source ~/.bashrc && nvm install 22
 curl -LsSf https://astral.sh/uv/install.sh | sh
 npm install -g @openrig/cli @earendil-works/pi-coding-agent
 ```
-Keep the project at `~/code/job-hunter` (Linux filesystem, not `/mnt/c`).
-Copy it over from Windows (includes your git-ignored profile files):
+(`scripts/wsl-bootstrap.sh` does the user-level part of this; the `apt` line needs sudo.)
+
+## 2. Put the project on the Linux filesystem
+SQLite is unreliable on `/mnt/d`, so the runtime home is `~/code/job-hunter`.
 ```bash
 mkdir -p ~/code && cp -r /mnt/d/Job_hunter ~/code/job-hunter && cd ~/code/job-hunter
+git checkout main && git pull        # or the branch you are testing
+uv sync
+uv run playwright install --with-deps chromium     # headless form reading for the answers seat
 ```
+The `cp` brings your git-ignored files (`profile/*.yaml`, `config/settings.yaml`,
+`profile/base_resume.docx`). Check them: `uv run jh db migrate && uv run jh doctor`.
+`jh doctor` also checks the rig: five seats, model ids set, tailor and critic from different
+vendors.
 
-## 2. API keys (OpenRouter, Anthropic, OpenAI: any mix)
-Each build seat can run on any of the three providers. Create only the keys
-for the providers you'll use, each with a spend limit:
-- **build keys** (~$15 total): used by the three OpenRig agents.
-- **runtime keys** ($5 each): used by the app itself; go in `.env` later.
+When you change profile or settings on Windows, copy them over again; the two copies are
+independent.
 
+## 3. One OpenRouter key with a $5 limit
+Create the key on openrouter.ai with a $5 credit limit, then:
 ```bash
-cat >> ~/.bashrc <<'KEYS'
-export OPENROUTER_API_KEY=<build key>   # if any seat uses openrouter/
-export ANTHROPIC_API_KEY=<build key>    # if any seat uses anthropic/
-export OPENAI_API_KEY=<build key>       # if any seat uses openai/
-KEYS
-source ~/.bashrc
-rig config set recovery.provider_auth_env_allowlist OPENROUTER_API_KEY,ANTHROPIC_API_KEY,OPENAI_API_KEY
+echo 'export OPENROUTER_API_KEY=<your key>' >> ~/.bashrc && source ~/.bashrc
+rig config set recovery.provider_auth_env_allowlist OPENROUTER_API_KEY
 ```
-(Check the allowlist format with `rig config --help` if it rejects the list.)
+(Check the allowlist syntax with `rig config --help` if it rejects it.) All five seats share
+this key; the app itself makes no model calls in seat mode. A seat stops when the key runs out.
 
-## 3. Pick build models
+## 4. Models
+`rig.yaml` already holds the models of `OPENRIG-RUNTIME.md` section 2. Confirm Pi knows them:
 ```bash
-pi --list-models openrouter; pi --list-models anthropic; pi --list-models openai
-scripts/set-models.sh <owner> <resume> <reviewer>
-# e.g. scripts/set-models.sh anthropic/<claude-model> anthropic/<claude-model> openai/<gpt-model>
+pi --list-models openrouter | grep -E "deepseek-v4|glm-5.3|qwen3.8"
 ```
-Owner and resume: strong coding model. Reviewer: a different model family.
-Re-run the script any time to switch providers.
+To change a seat's model (your decision, CLAUDE.md rule 3):
+```bash
+scripts/set-models.sh <scout> <screener> <tailor> <critic> <answers>
+# e.g. openrouter/deepseek/deepseek-v4.1-flash openrouter/deepseek/deepseek-v4.1-flash \
+#      openrouter/deepseek/deepseek-v4-pro openrouter/z-ai/glm-5.3 openrouter/qwen/qwen3.8-flash
+```
+The script refuses a tailor and critic from the same vendor.
 
-## 4. Fill in your inputs (can be done while the agents build)
-Copy each `profile/*.example.yaml` and `config/*.example.yaml` to the name
-without `.example` and fill them in. Put your resume at
-`profile/base_resume.docx`. These are git-ignored and the agents are told
-not to read them.
+## 5. How seats are identified (`JH_SEAT`)
+The app tells seats from you by the environment variable `JH_SEAT`. Instead of relying on the
+rig launch to pass it, every command in each `role.md` is written as
+`JH_SEAT=<seat> uv run jh ...`, so it works either way. With `JH_SEAT` set, `jh apply` can
+never submit unless `apply.agent_submit: true` AND the adapter earned `auto` (see
+`rig/CULTURE.md`).
 
-## 5. Launch
+## 6. Launch
 ```bash
 cd ~/code/job-hunter
-git init && git add -A && git commit -m "rig + spec"
+git status >/dev/null 2>&1 || (git init && git add -A && git commit -m "rig + spec")
 rig daemon start --no-kernel
 rig spec preflight rig.yaml
 rig up rig.yaml
-rig ps --nodes --rig job-hunter
-rig send build-owner@job-hunter "Start M0 from PROJECT.md. Keep STATUS.md current and dispatch M2 to build-resume once the LLM client and loaders exist."
+rig ps --nodes --rig job-hunt
 ```
+All five seats should show as running. If preflight fails, paste its output to Claude Code.
 
-## 6. Running in the background
-The agents run in tmux sessions under the rig daemon, so you can close
-Cursor and the terminal; they keep working. Requirements:
-- Laptop awake and plugged in (Windows: Power settings → sleep "Never" on AC).
-- WSL stays up while the daemon runs. Don't run `wsl --shutdown`.
-- Check in any time from a new Ubuntu terminal (commands below).
-- Spend is capped by the provider key limits from step 2.
-
-## 7. Watch and steer
-- `cat STATUS.md` (see "Needs human" at the top)
-- `rig tui`, `rig queue list`, `rig capture qa-reviewer@job-hunter --lines 60`
-- `rig send build-owner@job-hunter "..."`
-
-## 8. When M5 lands (browser automation)
+## 7. Start work
 ```bash
-cd ~/code/job-hunter && uv run playwright install --with-deps chromium
+rig send scout@job-hunt "run discovery"
 ```
-The browser window opens through WSLg, which is built into Windows 11. If a
-browser window doesn't appear, tell me your Windows version.
+The scout runs discovery and hands "screen up to 20 jobs" to the screener, which hands fit
+jobs to the tailor, then critic (revisions loop back to the tailor, max 2 rounds), then
+answers. You can also send any seat an item directly, e.g.
+`rig send screener@job-hunt "screen up to 20 jobs"`.
+
+If a seat gets stuck on a claim: `uv run jh score release` or `uv run jh tailor release`
+returns the jobs to the queue.
+
+## 8. Watch, review, apply
+- Watch: `rig tui`, `rig queue list`, `rig capture critic@job-hunt --lines 60`.
+- Review: `uv run jh ui --no-open` in WSL, then open **http://localhost:8765** in Windows.
+  Approve, reject or edit resumes there.
+- Output on Windows: `\\wsl$\Ubuntu\home\<you>\code\job-hunter\output` (open
+  `index.html`; one `APPLY.html` per job).
+- Apply: `uv run jh pack` for portal jobs (resume, answers, search links), `uv run jh apply
+  run` for company forms (supervised: you type `y`). You submit; seats don't.
+- Cost: `uv run jh budget` and the OpenRouter activity page.
 
 ## 9. Stop
 ```bash
-rig down job-hunter --snapshot && rig daemon stop
+rig down job-hunt --snapshot && rig daemon stop
 ```
