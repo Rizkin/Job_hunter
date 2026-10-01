@@ -1,0 +1,27 @@
+name: jh-tailor
+version: "1.0"
+description: "job-hunt runtime seat: tailor"
+
+defaults:
+  runtime: pi
+
+profiles:
+  default:
+    uses:
+      skills: []
+      guidance: []
+      subagents: []
+      plugins: []
+      runtime_resources: []
+
+resources:
+  guidance:
+    - id: role
+      path: guidance/role.md
+
+startup:
+  files:
+    - path: guidance/role.md
+      delivery_hint: send_text
+      required: true
+  actions: []
