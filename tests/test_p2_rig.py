@@ -92,3 +92,14 @@ def test_doctor_flags_a_placeholder_and_a_shared_vendor(tmp_path):
     (tmp_path / "rig.yaml").write_text(
         text.replace("openrouter/qwen/qwen3.8-flash", "REPLACE_ANSWERS"), encoding="utf-8")
     assert {c.name: c.status for c in check_rig(tmp_path)}["rig models"] == WARN
+
+
+def test_culture_has_a_section_for_each_kind_of_worker():
+    text = (ROOT / "rig/CULTURE.md").read_text("utf-8")
+    for heading in ("## Both", "## For Claude Code (development)",
+                    "## For runtime seats"):
+        assert heading in text
+    seats = text.split("## For runtime seats")[1]
+    for must in ("apply.agent_submit", "Never open a portal site", "if a command errors twice",
+                 "rig send", "`.env`", "Resumes/"):
+        assert must.lower() in seats.lower(), must
