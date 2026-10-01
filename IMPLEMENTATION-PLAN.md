@@ -4,6 +4,9 @@ Design: `OPENRIG-RUNTIME.md` (approved 1 Oct 2026). This file breaks it into sma
 
 ## How to use this plan
 
+**Executing session: start with section B (execution protocol).** Nothing here may be
+executed without the user's explicit go message (B5).
+
 - One task = one session = one commit = one PR (or a stack on one branch). Do tasks in order;
   "Depends on" lists hard prerequisites.
 - Brief a session like this: *"Implement task P1-03 from IMPLEMENTATION-PLAN.md. Read
@@ -128,6 +131,192 @@ Helper: `jobhunter.seatio.seat_name() -> str | None`. Recorded in `fit_scores.mo
 - **Answer keys** (P1-09): form questions use `key = "q:" + _norm(label)[:80]` (`_norm` from
   `jobhunter/apply/answers.py`); standard questions use `key = "std:" + <standard_answers
   key>`. The Resolver looks up `drafted_answers` by `(job_id, "q:" + _norm(field.label)[:80])`.
+
+## B. Execution protocol (for the session that runs this plan)
+
+Written for Claude Sonnet 5.5 (high thinking) continuing in the same session. Start only after
+the user's explicit go message (B5). The user may be away, so work through the whole list and
+report at the end.
+
+### B1. Once, before the first task
+1. `cd /home/user/Job_hunter && git status -sb`. You must be on `cloud-build-1uvhzy` with a
+   clean tree. If not clean, stop and report.
+2. `git pull origin cloud-build-1uvhzy` (also `git fetch origin main`). If `main` has commits
+   the branch lacks, `git merge origin/main`.
+3. `uv sync`, then baseline `uv run pytest -q` and `uv run ruff check .`. The baseline must be
+   green (309 passed, 1 skipped on 1 Oct 2026). Write down the count.
+4. Create one TaskCreate entry per task, in this order: P1-01 … P1-12, P2-01 … P2-09, P3-01,
+   P4-02. Not P1-13 or P2-10.
+
+### B2. For every task, in order
+1. Mark the task `in_progress`.
+2. Read `CLAUDE.md` (once per session), section A of this file, the task text and its "Read
+   first" files. Read more only when a test or import needs it.
+3. Write the task's tests first, in the file the task names.
+4. Make the smallest change that meets "Change" and "Done when".
+5. Run the new test file until green (`uv run pytest -q tests/<file>`). Then run the full
+   `uv run pytest -q` and `uv run ruff check .`. Use `uv run ruff check . --fix` only for
+   import order or other auto-fixes. The full test count must not drop, except for tests the
+   task deliberately removes.
+6. Self-review: `git diff --stat` shows only files the task names, plus new test files. Then
+   check:
+   - (a) none of the protected files (B3) changed;
+   - (b) no provider, model or budget default changed;
+   - (c) no portal domain outside `jobhunter/assist/` or `jobhunter/discover/email_alerts/`;
+   - (d) no network in tests;
+   - (e) no code reads `profile/*.yaml`, `.env` or `Resumes/` except through the existing
+     loaders;
+   - (f) every "Done when" item is met.
+7. Commit:
+   - subject `<ID>: <short title>`;
+   - a 2-4 line body;
+   - a line `Rules touched: <none | rule numbers>`;
+   - then the attribution lines given in the system reminder.
+8. `git push -u origin cloud-build-1uvhzy` (retry network failures up to 4 times: 2s, 4s,
+   8s, 16s).
+9. Mark the task `completed`. Print one progress line: `P1-0x done: <what>, tests N passed`.
+10. Next task.
+
+### B3. Hard limits
+- **Protected files:** never edit `CLAUDE.md`, `PROJECT.md`, `OPENRIG-RUNTIME.md`,
+  `IMPLEMENTATION-PLAN.md`, `README.md` or `STATUS.md`, except where a task names the file:
+  - P2-01 may change the one "How to work" line in `CLAUDE.md` that points to the reviewer
+    checklist;
+  - P2-01 edits `CONVENTIONS.md`;
+  - P2-03 edits `rig/CULTURE.md`;
+  - P2-09 edits `README-OPENRIG.md`.
+- **Guard tests:** `tests/test_guards.py` may only gain tests, never lose or weaken one.
+- **Settings:** no provider, model or budget default changes in `config/*.example.yaml` or
+  `jobhunter/models.py`. The only new setting allowed is `apply.agent_submit: false` (P1-08).
+- **Git:** never merge a PR, never force-push, never rewrite history.
+- **User files:** never touch `profile/*.yaml` (non-example), `.env` or `Resumes/`.
+
+### B4. When something goes wrong
+- **The plan doesn't decide something:** don't guess. Implement the rest of the task. Add an
+  entry to `EXECUTION-NOTES.md` (create it at the repo root): task id, the question, what
+  you left out and why. Continue.
+- **A test you can't make pass after 3 focused attempts:** set that task's uncommitted
+  work aside with `git stash push -u -m "<ID> abandoned"`. This keeps it and leaves a clean
+  tree. Record it in `EXECUTION-NOTES.md` and continue with the next task that doesn't depend
+  on it (see each task's "Depends on").
+- **An existing test breaks because of your change:** fix your change, not the test. Change
+  an existing test only if the task says its behavior changes, and say so in the commit body.
+- **Browser tests skipped** because Chromium is missing: that's fine. Note it in the final
+  report.
+
+### B5. Start and finish
+- **Start:** the user switches the model (`/model claude-sonnet-5-5`) and sends a go message,
+  for example: *"Go: execute IMPLEMENTATION-PLAN.md section B."* Don't start without it.
+- **Finish:**
+  1. Run the full `uv run pytest -q` and `uv run ruff check .`.
+  2. Push.
+  3. Open ONE PR from `cloud-build-1uvhzy` to `main` with the GitHub tools. Title: *"OpenRig
+     runtime: Phase 1 + Phase 2"*. Body:
+     - tasks done, with commit ids;
+     - tasks skipped and why;
+     - the full content of `EXECUTION-NOTES.md`;
+     - `Rules touched:` (expected: 2 for P1-08, P2-02, P2-03);
+     - the final test lines.
+  4. Do NOT merge it.
+  5. Final message to the user:
+     - what was built;
+     - what was skipped;
+     - the PR link;
+     - what they need to do next: OK for P1-13 (README/STATUS), and P2-10 (`rig spec
+       preflight` / `rig up` in WSL).
+
+### A7. Existing API cheat sheet (exact signatures, so you don't have to open every file)
+
+**Context and DB**
+- `jobhunter.context.load_ctx(home=None, conn=None, profile_home=None) -> Ctx`. `Ctx` fields:
+  `conn, profile` (master + self-attested skills), `raw_profile, constraints, settings,
+  catalog, vocab, client` (`LLMClient`).
+- `jobhunter.db`:
+  - `connect(path=None, migrate_now=True)`, `migrate(conn)`;
+  - `get_job(conn, job_id)`, `set_job_status(conn, job_id, status)`;
+  - `add_human_item(conn, job_id, reason, detail="") -> id` (dedupes open items);
+  - `resolve_human_items(conn, job_id, reason)`;
+  - `record_event(conn, kind, stage=None, job_id=None, outcome=None, detail=None)`.
+- `jobhunter.logging`: `get_logger(name)`, `log_context(**ctx)`, and
+  `stage(name, conn=None, job_id=None, **ctx)` (a context manager yielding `st`; call
+  `st.set(outcome, **detail)`).
+- `jobhunter.config.JHError`: a user-fixable error, printed as one line by the CLI.
+
+**Fit**
+- `jobhunter.fit.prefilter.prefilter(company, title, location, description, remote,
+  constraints) -> PrefilterResult(passed, reasons, notes, facts)`.
+- `jobhunter.fit.rubric`:
+  - `keyword_score(title, description, profile, vocab, target_titles=None) ->
+    KeywordScore(score, matched{key: ids}, equivalent{key: key}, missing[], nice_matched[],
+    jd: JdSkills(must, nice, counts))`;
+  - `profile_slice(profile, jd_keys, max_bullets=14) -> str`;
+  - `validate_rubric(data, profile, model="") -> RubricResult(score, matched, missing, nice,
+    summary, notes, model)`.
+- `jobhunter.fit.pipeline`: `_record(conn, job_id, stage_name, passed, score, reasons,
+  matched=None, missing=None, nice=None, model=None)` writes a `fit_scores` row;
+  `score_job(...)` is the direct path.
+
+**Tailor**
+- `jobhunter.fit.jd.split_skills(text, vocab) -> JdSkills`.
+- `jobhunter.tailor.select.select(profile, vocab, jd, title, settings.tailor, job_id=None) ->
+  TailoredResume`.
+- `jobhunter.tailor.content`:
+  - `TailoredResume` fields: `job_id, cluster, summary_text, summary_fact_ids,
+    experience[RoleOut(work_id, bullets[BulletOut(id, text)])], projects[ProjectOut],
+    skills[SkillLine(label, keys)], jd_keywords, allowed_skill_keys, gaps, overflow`;
+  - methods `to_json()`, `from_json(text)`, `all_bullets()`, `skill_keys()`;
+  - `resume_text(content, profile, vocab.name, include_protected=False)`;
+  - `numbers_in(text)`.
+- `jobhunter.tailor.verify`:
+  - `check_bullet_text(new_text, source_text, source_skills, profile, vocab) ->
+    list[Violation]`;
+  - `verify_content(content, profile, vocab, settings.tailor)`;
+  - `Violation(check, detail)`, `str(v)` for messages.
+- `jobhunter.tailor.rewrite.summary_ok(text, profile, vocab) -> list[str]` (problems).
+- `jobhunter.tailor.pipeline`:
+  - `render_and_verify(ctx, job, content, version) -> (docx, pdf | None, problems)`;
+  - `_enforce_limits(ctx, content)`, `_add_overflow(...)`, `_cluster_variant(...)`;
+  - `TailorOutcome(job_id, status, resume_version_id, docx, pdf, violations, critic)`.
+- `jobhunter.skills.group_skills(keys, vocab, max_lines) -> list[(label, keys)]`.
+
+**Critic**
+- `jobhunter.critic`:
+  - `CriticResult(verdict, alignment, clarity, stuffing, red_flags, revisions, model)`,
+    `.to_json()`;
+  - `critique(client, settings, *, title, company, jd, resume, bullet_ids, ...)`;
+  - `check_providers(settings)`.
+
+**Apply and assist**
+- `jobhunter.apply.answers`:
+  - `FieldInfo(idx, tag, type, name, label, required, options, value)`;
+  - `Answer(value, source, confidence=1.0, note="")`;
+  - `Resolver(profile, answers, vocab, resume_path, client=None, job_title="", company="",
+    job_id=None, confidence_threshold=0.7)` with `.resolve(field)`;
+  - `_norm(text)`.
+- `jobhunter.apply.adapters`:
+  - `FillResult(filled, unknown_required, unknown_optional, low_confidence, blockers,
+    screenshots)` with `.needs_human` and `.reasons()`;
+  - `fill_form(page, spec, resolver, arts, confidence_threshold)`.
+- `jobhunter.apply.runner`:
+  - `apply_job(ctx, job, answers, *, approve_fn=None, force_dry_run=False, headless=False,
+    profile_dir=None, sleep=time.sleep) -> ApplyOutcome(job_id, mode, status,
+    application_id, reasons, artifacts, fill)`;
+  - `_record_application(conn, job, mode, status, resume_id, screenshot, arts, fill, notes="",
+    submitted=False)`.
+- `jobhunter.apply.trust`: `get_mode(conn, adapter, settings.apply)`, `get_state(...) ->
+  (mode, streak)`, `set_mode_by_operator`, `record_supervised`, `record_error`.
+- `jobhunter.assist.answer_sheet(answers) -> dict`.
+
+**CLI and tests**
+- CLI: `jobhunter/cli_pipeline.py` registers commands on `app` from `jobhunter/cli.py`; it
+  uses `open_db()` and `echo()`.
+- Tests:
+  - fixtures `persona_home`, `conn`, `ctx`, `allow_local_port` in `tests/conftest.py`;
+  - `tests.tailor.conftest.add_job(ctx, title=..., company=..., jd=...)` creates a `fit` job;
+  - `tests.tailor.conftest.Scripted` (scripted LLM client);
+  - `tests.pdfhelper.make_pdf` / `fake_to_pdf`;
+  - browser tests use `@pytest.mark.browser` and helpers in `tests/test_m5_apply.py`
+    (`_setup_job`, `run`).
 
 ---
 
