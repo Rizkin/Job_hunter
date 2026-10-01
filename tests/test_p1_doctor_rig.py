@@ -1,14 +1,11 @@
 from __future__ import annotations
 
-from pathlib import Path
-
 import pytest
 import yaml
 from typer.testing import CliRunner
 
 from jobhunter.cli import app
 from jobhunter.doctor import FAIL, OK, WARN, check_rig, vendor_of
-
 
 GOOD = {"scout": "openrouter/deepseek/deepseek-v4.1-flash",
         "screener": "openrouter/deepseek/deepseek-v4.1-flash",
