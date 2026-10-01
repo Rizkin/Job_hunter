@@ -326,18 +326,26 @@ def eval_cmd(
 # ---------------------------------------------------------------- M3/M4 tailoring + verify
 
 
-@app.command("tailor")
+tailor_app = typer.Typer(help="Tailor resumes (direct), or work with the tailor seat.",
+                         invoke_without_command=True)
+app.add_typer(tailor_app, name="tailor")
+
+
+@tailor_app.callback()
 def tailor_cmd(
+    ctx: typer.Context,
     job: int | None = typer.Option(None, "--job", help="Only this job id (any status)."),
     limit: int = typer.Option(20, "--limit", help="Max 'fit' jobs this run."),
     no_critic: bool = typer.Option(False, "--no-critic", help="Skip the critic LLM."),
 ) -> None:
     """Tailor resumes for 'fit' jobs: select, reword, render DOCX + PDF, verify, critique."""
+    if ctx.invoked_subcommand:
+        return
     from jobhunter.context import load_ctx
     from jobhunter.tailor.pipeline import tailor_pending
 
-    ctx = load_ctx()
-    outcomes = tailor_pending(ctx, job, limit, skip_critic=no_critic)
+    ctx_ = load_ctx()
+    outcomes = tailor_pending(ctx_, job, limit, skip_critic=no_critic)
     if not outcomes:
         echo("nothing to tailor (jobs with status 'fit'); run: uv run jh score")
     for o in outcomes:
@@ -350,6 +358,59 @@ def tailor_cmd(
             echo(f"  ! {v}")
         if o.critic and o.critic.red_flags:
             echo(f"  critic: {o.critic.verdict}; " + "; ".join(o.critic.red_flags[:3]))
+
+
+@tailor_app.command("prepare")
+def tailor_prepare(
+    limit: int = typer.Option(5, "--limit", help="Max jobs for the tailor seat."),
+    out: Path | None = typer.Option(None, "--out", help="Where to write tailor.in.json."),
+) -> None:
+    """Select the content in code; write the wording work for the tailor seat (status
+    'tailoring'). Takes 'fit' jobs and jobs the critic sent back."""
+    import json
+
+    from jobhunter.context import load_ctx
+    from jobhunter.tailor import seat
+
+    path = seat.prepare(load_ctx(), limit, out)
+    n = len(json.loads(path.read_text(encoding="utf-8"))["items"])
+    echo(f"{n} job(s) for the tailor: {path}" if n else f"no jobs to tailor: {path}")
+
+
+@tailor_app.command("submit")
+def tailor_submit(file: Path = typer.Option(..., "--file", help="The seat's tailor.out.json.")
+                  ) -> None:
+    """Check the seat's wording, render DOCX + PDF, verify, record the resume version."""
+    from jobhunter.context import load_ctx
+    from jobhunter.tailor import seat
+
+    summary = seat.submit(load_ctx(), file)
+    for item in summary.items:
+        if item.get("status") == "critic_pending":
+            echo(f"job {item['job_id']}: critic_pending  resume v{item['resume_version_id']}")
+            echo(f"  pdf: {item['pdf']}")
+        else:
+            echo(f"job {item['job_id']}: FAILED {'; '.join(item['errors'][:3])}")
+        for bid, why in (item.get("rejected") or {}).items():
+            echo(f"  rejected rewrite {bid}: {'; '.join(why)}")
+        for why in item.get("rejected_summary") or []:
+            echo(f"  rejected summary: {why}")
+    echo(f"result: {summary.path}")
+    if not summary.ok:
+        raise typer.Exit(1)
+
+
+@tailor_app.command("release")
+def tailor_release(
+    job: int | None = typer.Option(None, "--job", help="One job id."),
+    all_: bool = typer.Option(False, "--all", help="Every 'tailoring' job."),
+) -> None:
+    """Put 'tailoring' jobs back to 'fit' (a seat died or lost its file)."""
+    from jobhunter.tailor import seat
+
+    if job is None and not all_:
+        raise JHError("give --job N or --all")
+    echo(f"released {seat.release(open_db(), job)} job(s)")
 
 
 @app.command("verify")
