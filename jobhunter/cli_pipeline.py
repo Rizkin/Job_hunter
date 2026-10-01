@@ -230,30 +230,85 @@ def queue_done(item_id: int = typer.Argument(...)) -> None:
 # ---------------------------------------------------------------- M2 fit scoring
 
 
-@app.command("score")
+score_app = typer.Typer(help="Prefilter + score jobs (direct), or work with the screener seat.",
+                        invoke_without_command=True)
+app.add_typer(score_app, name="score")
+
+
+@score_app.callback()
 def score_cmd(
+    ctx: typer.Context,
     job: int | None = typer.Option(None, "--job", help="Only this job id."),
     limit: int = typer.Option(200, "--limit", help="Max jobs this run."),
     rescore: bool = typer.Option(False, "--rescore", help="Also re-score fit/archived jobs."),
 ) -> None:
     """Prefilter + score new jobs. Below threshold -> archived with reasons."""
+    if ctx.invoked_subcommand:
+        return
     from jobhunter.context import load_ctx
     from jobhunter.fit.pipeline import pending_jobs, score_job
 
-    ctx = load_ctx()
-    jobs = pending_jobs(ctx.conn, job, rescore, limit)
+    ctx_ = load_ctx()
+    jobs = pending_jobs(ctx_.conn, job, rescore, limit)
     if not jobs:
         echo("nothing to score (jobs with status 'new')")
         return
     counts: dict[str, int] = {}
     for row in jobs:
-        out = score_job(ctx.conn, row, profile=ctx.profile, constraints=ctx.constraints,
-                        settings=ctx.settings, vocab=ctx.vocab, client=ctx.client)
+        out = score_job(ctx_.conn, row, profile=ctx_.profile, constraints=ctx_.constraints,
+                        settings=ctx_.settings, vocab=ctx_.vocab, client=ctx_.client)
         counts[out.status] = counts.get(out.status, 0) + 1
         score = "-" if out.score is None else f"{out.score:.2f}"
         echo(f"{out.job_id:5} {out.status:9} {score:>5}  {row['company'][:20]:20} "
              f"{row['title'][:34]:34} {(out.reasons or [''])[0][:60]}")
     echo("  ".join(f"{k}: {v}" for k, v in sorted(counts.items())))
+
+
+@score_app.command("prepare")
+def score_prepare(
+    limit: int = typer.Option(20, "--limit", help="Max jobs for the screener."),
+    out: Path | None = typer.Option(None, "--out", help="Where to write score.in.json."),
+) -> None:
+    """Run the rules in code; write the survivors for the screener seat (status 'screening')."""
+    import json
+
+    from jobhunter.context import load_ctx
+    from jobhunter.fit import seat
+
+    path = seat.prepare(load_ctx(), limit, out)
+    n = len(json.loads(path.read_text(encoding="utf-8"))["items"])
+    echo(f"{n} job(s) for the screener: {path}" if n else f"no jobs to screen: {path}")
+
+
+@score_app.command("submit")
+def score_submit(file: Path = typer.Option(..., "--file", help="The seat's score.out.json.")
+                 ) -> None:
+    """Validate the screener's rubrics and record fit / archived."""
+    from jobhunter.context import load_ctx
+    from jobhunter.fit import seat
+
+    summary = seat.submit(load_ctx(), file)
+    for item in summary.items:
+        if item["ok"]:
+            echo(f"job {item['job_id']}: {item['status']} (score {item['score']:.2f})")
+        else:
+            echo(f"job {item['job_id']}: FAILED {'; '.join(item['errors'])}")
+    echo(f"result: {summary.path}")
+    if not summary.ok:
+        raise typer.Exit(1)
+
+
+@score_app.command("release")
+def score_release(
+    job: int | None = typer.Option(None, "--job", help="One job id."),
+    all_: bool = typer.Option(False, "--all", help="Every 'screening' job."),
+) -> None:
+    """Put 'screening' jobs back to 'new' (a seat died or lost its file)."""
+    from jobhunter.fit import seat
+
+    if job is None and not all_:
+        raise JHError("give --job N or --all")
+    echo(f"released {seat.release(open_db(), job)} job(s)")
 
 
 @app.command("eval")

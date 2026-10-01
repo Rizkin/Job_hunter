@@ -100,3 +100,14 @@ def test_drafted_answers_unique_per_job_and_key(conn):
         with conn:
             conn.execute("INSERT INTO drafted_answers(job_id, key, label, answer)"
                          " VALUES (1,'q:a','A','y')")
+
+
+def test_finish_submit_summary(tmp_path):
+    out = tmp_path / "20261001-100000-score.out.json"
+    summary = seatio.finish_submit(out, "score", [
+        {"job_id": 1, "ok": True, "status": "fit", "errors": []},
+        {"job_id": 2, "ok": True, "status": "fit", "errors": []},
+        {"job_id": 3, "ok": False, "status": None, "errors": ["not in screening"]}])
+    assert summary.path.exists() and not summary.ok
+    assert summary.counts() == {"fit": 2, "failed": 1}
+    assert seatio.finish_submit(out, "score", [{"job_id": 1, "ok": True}]).ok

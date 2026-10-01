@@ -10,6 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -56,6 +57,14 @@ def write_in(seat: str, kind: str, items: list[dict[str, Any]], instructions: st
     return path
 
 
+def set_instructions(path: Path, instructions: str) -> None:
+    """Update the `instructions` text of an in-file (needed once its out path is known)."""
+    path = Path(path)
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["instructions"] = instructions
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
 def read_out(path: Path, expect_kind: str) -> dict[str, Any]:
     """Read and check a seat's file. Raises ContractError on any contract violation."""
     path = Path(path)
@@ -89,3 +98,26 @@ def write_result(out_file: Path, kind: str, items: list[dict[str, Any]]) -> Path
                 "items": items}
     path.write_text(json.dumps(envelope, indent=2, ensure_ascii=False), encoding="utf-8")
     return path
+
+
+@dataclass
+class SubmitSummary:
+    """What a `submit` command reports: the result file and one dict per item."""
+    path: Path
+    items: list[dict[str, Any]]
+
+    @property
+    def ok(self) -> bool:
+        return all(bool(i.get("ok")) for i in self.items)
+
+    def counts(self) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for item in self.items:
+            key = str(item.get("status") or ("ok" if item.get("ok") else "failed"))
+            out[key] = out.get(key, 0) + 1
+        return out
+
+
+def finish_submit(out_file: Path, kind: str, items: list[dict[str, Any]]) -> SubmitSummary:
+    """Write the result file next to `out_file` and return the summary."""
+    return SubmitSummary(write_result(out_file, kind, items), items)
