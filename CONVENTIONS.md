@@ -15,13 +15,12 @@
 - Tests: `pytest`, `ruff`. No network in tests: record fixtures and replay.
 
 ## Directory ownership
-| Seat | Owns |
-|---|---|
-| build-owner | `pyproject.toml`, `README.md`, `Makefile`, `jobhunter/cli.py`, `jobhunter/db/`, `jobhunter/config.py`, `jobhunter/llm/`, `jobhunter/discover/`, `jobhunter/apply/`, `jobhunter/assist/`, `jobhunter/ui/`, `tasks/`, `STATUS.md`, `tests/` except the folders below |
-| build-resume | `jobhunter/fit/`, `jobhunter/tailor/`, `jobhunter/critic/`, `jobhunter/prompts/`, `evals/`, `tests/fit/`, `tests/tailor/`, `tests/critic/` |
-| qa-reviewer | `reviews/`, `tests/review/` (never production code) |
+Claude Code builds and reviews all of it: `jobhunter/`, `tests/`, `evals/`, `scripts/`,
+`config/*.example.yaml`, `profile/*.example.yaml`, the docs and `rig/` + `rig.yaml`
+(the runtime team's config). The OpenRig runtime seats own no files: they use the app only
+through `jh` commands (see `rig/CULTURE.md`, "For runtime seats").
 
-Shared types live in `jobhunter/models.py` (owned by build-owner).
+Shared types live in `jobhunter/models.py`.
 
 ## Data the user owns (read at runtime only, never in tests)
 - `profile/master_profile.yaml`, `profile/constraints.yaml`,
@@ -34,7 +33,7 @@ the real file if present and fail with a clear message if missing.
 ## Tests and guards
 - `make check` = `uv run pytest -q` + `uv run ruff check .` and must pass
   before any handoff.
-- `tests/test_guards.py` (owner writes it in M0; nobody weakens it) fails if:
+- `tests/test_guards.py` (nobody weakens it, tests only get added) fails if:
   - any file under `jobhunter/` imports a captcha-solving or stealth package
     (e.g. `twocaptcha`, `anticaptchaofficial`, `capsolver`,
     `playwright_stealth`, `undetected_chromedriver`);
@@ -72,6 +71,24 @@ the real file if present and fail with a clear message if missing.
 - Offline mode: `JH_LLM_FAKE=1` (or `--fake-llm`) returns canned responses so
   the whole pipeline can be tested locally with zero API spend.
 
+## Review checklist (Claude Code reviews its own diff before every commit)
+Claude Code is the developer and the reviewer. Re-run the checks yourself, then read the diff
+and check at least:
+- the acceptance criteria of the task or milestone are actually met;
+- dry-run can never click a submit button; submission requires the explicit mode and the
+  trust-ladder rules; a runtime seat never submits unless `apply.agent_submit` is on and the
+  adapter earned `auto`;
+- no code logs in to, scrapes or clicks on LinkedIn, Naukri, Indeed, Instahyre, Foundit or
+  Wellfound; no captcha solving, stealth or proxy code;
+- tailoring and drafted answers cannot introduce facts outside the master profile, enforced by
+  deterministic code with tests, not only by a prompt;
+- protected fields are copied verbatim;
+- budget checks happen before every LLM call; costs are logged;
+- no network in tests, no real personal data in fixtures, no secrets logged;
+- provider and model defaults did not change (that choice is the user's).
+For a real bug found in review, add a regression test next to the code it covers.
+
 ## Handoff notes
-Write `handoffs/<qitem-id>.md`: what changed, files touched, assumptions,
-exact verification commands and their output (trimmed).
+Progress goes in `STATUS.md` (milestone status, what the user can test, known limits, "Needs
+human" at the top). Each commit body says what changed and which of CLAUDE.md's rules 1-3 it
+touches; the PR description lists the exact verification commands and their trimmed output.
