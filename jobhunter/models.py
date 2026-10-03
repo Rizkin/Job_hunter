@@ -345,6 +345,18 @@ class FitSettings(Loose):
 
 DEFAULT_API_CAPS = {"adzuna": 10, "serpapi": 8, "jsearch": 6, "apify": 1}
 
+# Naukri through Apify (tested 3 Oct 2026): ~$0.003 per detailed job, minimum 50 jobs per run, so
+# about $0.15 per run; with the default cap of 1 run/day that stays inside the $5/month free credit.
+DEFAULT_APIFY_RUNS = [{
+    "name": "naukri",
+    "actor": "muhammetakkurtt~naukri-job-scraper",
+    "input": {"jobBoard": "naukri", "keyword": "analytics", "maxJobs": 50, "fetchDetails": True},
+    "fields": {"title": "jobDetails.title", "company": "jobDetails.companyDetail.name",
+               "location": "jobDetails.locations[].label",
+               "description": "jobDetails.description", "url": "jobDetails.staticUrl",
+               "apply_url": "jobDetails.applyRedirectUrl", "posted_at": "jobDetails.createdDate"},
+}]
+
 
 class DiscoverySettings(Loose):
     companies_file: str = "config/companies.yaml"
@@ -371,8 +383,9 @@ class DiscoverySettings(Loose):
     # Adzuna gives snippets only, so it stays low (user decision, 3 Oct 2026). Caps you set are
     # merged over these defaults; 0 turns a source off.
     api_daily_caps: dict[str, int] = Field(default_factory=lambda: dict(DEFAULT_API_CAPS))
-    # Apify actors to run: [{name, actor, input: {...}, fields: {title: ..., company: ...}}]
-    apify_runs: list[dict] = Field(default_factory=list)
+    # Apify actors to run: [{name, actor, input: {...}, fields: {title: ..., company: ...}}].
+    # Default: the Naukri run above. `apify_runs: []` in settings turns it off.
+    apify_runs: list[dict] = Field(default_factory=lambda: [dict(r) for r in DEFAULT_APIFY_RUNS])
 
 
 class Settings(Loose):
