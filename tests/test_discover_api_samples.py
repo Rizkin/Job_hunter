@@ -126,3 +126,11 @@ def test_errors_never_show_keys_from_urls(conn, monkeypatch):
     with httpx.Client(transport=httpx.MockTransport(handler)) as c:
         res = apis.serpapi(conn, c, ["analytics"], "India", cap=5)
     assert res.errors and "SECRET123" not in res.errors[0] and "401" in res.errors[0]
+
+
+def test_naukri_run_is_the_built_in_default():
+    from jobhunter.models import DiscoverySettings
+
+    runs = DiscoverySettings().apify_runs
+    assert [r["name"] for r in runs] == ["naukri"] and runs[0]["fields"] == NAUKRI_RUN["fields"]
+    assert DiscoverySettings(apify_runs=[]).apify_runs == []          # settings can turn it off
