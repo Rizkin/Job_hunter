@@ -1,7 +1,7 @@
 # Discovery v2 plan
 
-Status: **draft for the user's sign-off (3 Oct 2026). No code is written until the user approves
-this file.** Scope chosen by the user: A (more company job systems) + B (the watchlist builds
+Status: **plan approved by the user on 3 Oct 2026 (decisions in section 6); waiting for the
+remaining inputs (N, seed companies) and the user's go before code.** Scope chosen by the user: A (more company job systems) + B (the watchlist builds
 itself) + a list of free / free-tier job APIs + use of the user's LinkedIn Premium. Option D
 (bookmarklet) is out of scope for now. Scraping and login are allowed for discovery under the
 guardrails in `rig/CULTURE.md` ("Job portals").
@@ -21,7 +21,7 @@ LinkedIn and Naukri except as email notifications.
 | Measure | Target |
 |---|---|
 | New relevant jobs per week (pass the rule prefilter: location, years, salary...) | **N = ___** |
-| Share of new jobs that arrive with a full job description (no pasting) | ___ % (suggest ≥ 80%) |
+| Share of new jobs that arrive with a full job description (no pasting) | **≥ 80%** (approved) |
 | Share of LinkedIn / Naukri jobs among them | ___ % (or "any") |
 | Duplicates across channels shown once | yes |
 | Spend on discovery APIs | $0 (free tiers) unless the user OKs a paid plan |
@@ -106,7 +106,7 @@ Each adapter: detect from a careers URL, list postings, fetch the full descripti
 
 ### C: free job APIs
 - **C1 Adzuna adapter** (search by your target titles + Bangalore/remote; key in `.env`).
-- **C2 JSearch or SerpApi Google Jobs adapter** (one first; the user picks, decision 4).
+- **C2 SerpApi Google Jobs adapter** (user's pick, decision 4; 250 searches/month).
 - **C3 Apify adapter**: runs the chosen LinkedIn / Naukri actors through Apify's API with your
   saved searches; key in `.env`; respects the monthly credit.
 - **C4 Daily budget per API** in settings (calls per day) so free tiers are never exceeded; the
@@ -127,20 +127,19 @@ Each adapter: detect from a careers URL, list postings, fetch the full descripti
 ### N: Naukri with your login (later, same pattern as L, only if C3 is not enough)
 
 ### Docs
-- **D1** README, STATUS, HOW-IT-WORKS, OPENRIG-RUNTIME, scout `role.md`: new discover commands;
+- **D1** README, STATUS, HOW-IT-WORKS, ARCHITECTURE, OPENRIG-RUNTIME, scout `role.md`: new discover commands;
   the scout runs every enabled source within its daily caps.
 
-## 6. Decisions needed from the user
+## 6. Decisions (user, 3 Oct 2026)
 
-1. The sign-off targets in section 2 (at least N).
-2. Order: recommended R1 → A1-A4, A8 → B1-B5 → C1-C3 → measure → L. OK?
-3. Target companies / sectors for the seed list (B4), as a list or categories.
-4. C2: JSearch (LinkedIn-heavy, 200/month) or SerpApi Google Jobs (250/month) first?
-5. Create the free keys yourself when we get there: Adzuna, JSearch or SerpApi, Apify. They go
-   into `.env`; never paste them in chat.
-6. L4: OK to change the guard test so portal code may live in `jobhunter/discover/portals/`?
-7. `CLAUDE.md` "Read first" still says "no portal automation". OK to change it to "portal
-   reading only under the CULTURE.md guardrails"? (Rules 1-3 are not affected.)
+1. Sign-off targets: approved (≥ 80% with a full JD). **Still open: N (relevant jobs per week).**
+2. Order R1 → A1-A4, A8 → B1-B5 → C1-C3 → measure → L: **approved**.
+3. Target companies / sectors for the seed list (B4): **open**.
+4. C2: **SerpApi Google Jobs** first (JSearch not used for now).
+5. Free keys (Adzuna, SerpApi, Apify): the user creates them when the tasks get there; `.env` only.
+6. L4 guard-test change (portal code in `jobhunter/discover/portals/`): **approved**.
+7. `CLAUDE.md` "Read first" line reworded to "portal reading only under the CULTURE.md guardrails and
+   never applying on portals": **approved and done**.
 
 ## 7. Risks
 
