@@ -86,3 +86,16 @@ def test_saved_samples_are_trimmed_public_data():
         text = (FIX / name).read_text("utf-8")
         assert "token" not in text.lower() and "api_key" not in text.lower()
         json.loads(text)
+
+
+def test_partial_caps_in_settings_keep_the_other_defaults(conn, monkeypatch):
+    from jobhunter.discover.runner import discover_apis
+    from jobhunter.models import DEFAULT_API_CAPS, DiscoverySettings
+
+    assert DEFAULT_API_CAPS["adzuna"] == 10
+    monkeypatch.setenv("JH_JSEARCH_API_KEY", "k")
+    seen: list = []
+    with httpx.Client(transport=transport(seen)) as c:
+        stats, notes = discover_apis(conn, c, DiscoverySettings(api_daily_caps={"adzuna": 3}),
+                                     ["analytics"], ["jsearch"])
+    assert notes[0].startswith("jsearch: 1 call(s)")       # jsearch kept its default cap (6)

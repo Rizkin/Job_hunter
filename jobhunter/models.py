@@ -343,6 +343,9 @@ class FitSettings(Loose):
     max_jd_chars: int = 6000
 
 
+DEFAULT_API_CAPS = {"adzuna": 10, "serpapi": 8, "jsearch": 6, "apify": 1}
+
+
 class DiscoverySettings(Loose):
     companies_file: str = "config/companies.yaml"
     mail_import_dir: str = "data/mail-import"
@@ -365,8 +368,9 @@ class DiscoverySettings(Loose):
     jsearch_where: str = "Bangalore"
     # calls per API per day (free tiers: Adzuna 250/day, SerpApi 250/month, JSearch 200/month,
     # Apify $5/month)
-    api_daily_caps: dict[str, int] = Field(
-        default_factory=lambda: {"adzuna": 50, "serpapi": 8, "jsearch": 6, "apify": 1})
+    # Adzuna gives snippets only, so it stays low (user decision, 3 Oct 2026). Caps you set are
+    # merged over these defaults; 0 turns a source off.
+    api_daily_caps: dict[str, int] = Field(default_factory=lambda: dict(DEFAULT_API_CAPS))
     # Apify actors to run: [{name, actor, input: {...}, fields: {title: ..., company: ...}}]
     apify_runs: list[dict] = Field(default_factory=list)
 

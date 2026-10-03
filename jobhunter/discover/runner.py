@@ -91,7 +91,9 @@ def discover_apis(conn: sqlite3.Connection, client: httpx.Client, disc, queries:
     from jobhunter.discover import apis
 
     stats, notes = DiscoverStats(), []
-    caps = disc.api_daily_caps
+    from jobhunter.models import DEFAULT_API_CAPS
+
+    caps = {**DEFAULT_API_CAPS, **disc.api_daily_caps}
     with stage("discover", conn=conn, source="apis") as st:
         for source in sources:
             with log_context(source=source):

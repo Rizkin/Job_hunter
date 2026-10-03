@@ -53,7 +53,7 @@ discovery:
   serpapi_location: Bangalore, Karnataka, India
   jsearch_where: Bangalore
   # calls/day; free tiers: Adzuna 250/day, SerpApi 250/month, JSearch 200/month, Apify $5/month
-  api_daily_caps: {adzuna: 50, serpapi: 8, jsearch: 6, apify: 1}
+  api_daily_caps: {adzuna: 10, serpapi: 8, jsearch: 6, apify: 1}   # Adzuna = snippets only: kept low
   # Apify actors (no login). Tested 3 Oct 2026: Naukri, ~$0.003 per detailed job, minimum 50 jobs
   # per run (about $0.15). Uncomment to use; one run per day by default (api_daily_caps.apify).
   # apify_runs:
