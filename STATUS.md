@@ -5,8 +5,17 @@ Branch: `cloud-build-1uvhzy` (PR #4: OpenRig runtime, Phase 1 + 2). Built by Cla
 is done by the OpenRig runtime team (`OPENRIG-RUNTIME.md`); Claude Code only develops.
 
 ## Needs human
-- **Discovery v2 in progress** (`DISCOVERY-PLAN.md`): target 100 relevant jobs/week, ≥ 80% with a full
-  JD; seed: Bangalore fintech and SaaS analytics teams. Seat tests and the pilot wait for it. Seat tests and the pilot wait until discovery is signed off.
+- **Discovery v2 built; your real-week test is next** (`DISCOVERY-PLAN.md`; target 100 relevant
+  jobs/week, ≥ 80% with a full JD). In WSL, `~/code/job-hunter`, after `git pull`:
+  1. free keys into `.env`: `JH_ADZUNA_APP_ID` + `JH_ADZUNA_APP_KEY` (developer.adzuna.com),
+     `JH_SERPAPI_KEY` (serpapi.com); Apify (`JH_APIFY_TOKEN`) later, once an actor is chosen;
+  2. companies: `uv run jh companies add <careers-url>` for Bangalore fintech / SaaS companies, or a
+     CSV with `uv run jh companies import list.csv`; delete `Example Co` from `config/companies.yaml`;
+  3. daily for a week: `uv run jh discover companies; uv run jh discover apis;
+     uv run jh companies suggest` (approve good ones), then `uv run jh discover report`;
+  4. paste the report. Seat tests and the pilot wait for discovery sign-off.
+  The new adapters (Workday, SmartRecruiters, Workable, Recruitee, JSON-LD) and APIs were tested
+  with saved sample responses only; the first real runs may need small fixes. Seat tests and the pilot wait until discovery is signed off.
 0. **Runtime team: launched, first scout test passed; next is the screener test.** Done on your
    machine (WSL, OpenRig 0.6.2): `rig spec preflight` and `rig up` pass, five seats run and wait for
    work, the queue commands in the role files are now the real ones (`handoff-and-complete`,

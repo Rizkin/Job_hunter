@@ -39,7 +39,7 @@ Five facts that explain the rest:
 1. **SQLite is the source of truth.** `data/jobhunter.sqlite`. A job is a row. Its `status` is where it is in the pipeline.
 2. **Code runs before and after every model.** Filters, bullet selection, fact checks, PDF rendering, the submit button. Models do not write the database.
 3. **Two ways to call a model.** Direct: `jh score` talks to the API inside the process. Seats: `jh score prepare` writes a JSON file, an OpenRig agent answers it, `jh score submit` checks the answer. Same checks either way.
-4. **Two doors out.** Company forms (Greenhouse, Lever, Ashby) can be filled in a browser. Portal jobs (LinkedIn, Naukri, and the rest) are assist-only. The app never opens those sites.
+4. **Two doors out.** Company forms (Greenhouse, Lever, Ashby) can be filled in a browser. Portal jobs (LinkedIn, Naukri, and the rest) are applied to by you (assist). Discovery may read them through job-search APIs, and later with your own login (opt-in, read-only; `rig/CULTURE.md`).
 5. **Nothing new may appear on a resume.** Every skill, number, title, company, and date has to trace to `profile/master_profile.yaml`.
 
 ## Two run modes, one pipeline
@@ -124,7 +124,7 @@ flowchart LR
 
 | Step | Code does | Model does | Look here |
 |---|---|---|---|
-| Discover | Pull public board JSON, parse alert emails, dedupe | Nothing | `jobhunter/discover/` |
+| Discover | Company job systems, job-search APIs, alert emails; dedupe; watchlist suggestions | Nothing | `jobhunter/discover/` (`ats.py`, `boards.py`, `apis.py`, `watchlist.py`, `report.py`) |
 | Filter | Location, years, salary, dealbreakers, blocked companies | Nothing | `jobhunter/fit/prefilter.py` |
 | Score | Keyword pre-score. Drop obvious misses with no API call | Rubric JSON with evidence ids | `jobhunter/fit/` |
 | Select | Pick bullets, skills, keyword budget. Cluster similar JDs | Nothing | `jobhunter/tailor/select.py` |
@@ -139,7 +139,7 @@ flowchart LR
 Discovery details worth knowing:
 
 - Board APIs only: Greenhouse, Lever, Ashby. `jh companies add <url>` detects which and stores the board token in `config/companies.yaml`.
-- JD text shorter than 200 characters counts as missing. The job is `needs_jd`. Portal pages are never fetched. You paste the JD, or the same job arriving from a company board fills it in.
+- JD text shorter than 200 characters counts as missing. The job is `needs_jd`. Alert emails and Adzuna give no full JD (Adzuna snippets are stored as partial). You paste the JD, or the same job arriving from a company board or SerpApi/Apify fills it in.
 - Dedupe key is canonical URL, else company + title + location. Re-import updates the row. It does not insert a second one. `jobhunter/discover/store.py`.
 
 Scoring details:
