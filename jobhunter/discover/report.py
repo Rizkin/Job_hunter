@@ -1,7 +1,11 @@
 """`jh discover report`: is discovery delivering? Per channel, for jobs first seen in the window:
 how many are new, how many arrived with a full job description, how many pass the rule
 prefilter (location, years, salary, dealbreakers, blocked companies), and how many were also
-found by another channel. Totals are compared with the sign-off targets in settings."""
+found by another channel. Totals are compared with the sign-off targets in settings.
+
+Leads (user decision, 3 Oct 2026): jobs from a job API that still have no full description (Adzuna
+gives snippets only) are listed in their channel row but left out of the totals and targets, since
+no resume can be tailored for them. A lead that later gets a full JD counts normally."""
 
 from __future__ import annotations
 
@@ -43,6 +47,7 @@ class Report:
     target_jd_share: float = 0.8
     runs: int = 0
     failed_runs: int = 0
+    leads: int = 0
 
     @property
     def relevant_per_week(self) -> float | None:
@@ -72,7 +77,8 @@ class Report:
             lines.append(f"{r.channel:<22} {r.new:>5} {pct(r.jd_share):>8} {rel(r):>9}"
                          f" {r.overlap:>15}")
         t = self.total
-        lines.append(f"{'total':<22} {t.new:>5} {pct(t.jd_share):>8} {rel(t):>9} {t.overlap:>15}")
+        label = "total without leads" if self.leads else "total"
+        lines.append(f"{label:<22} {t.new:>5} {pct(t.jd_share):>8} {rel(t):>9} {t.overlap:>15}")
         lines.append("")
         per_week = self.relevant_per_week
         if per_week is None:
@@ -85,6 +91,9 @@ class Report:
         verdict = "OK" if self.meets_jd_share else "SHORT"
         lines.append(f"{verdict:<6} {pct(t.jd_share)} / {pct(self.target_jd_share)} arrive with a"
                      " full job description")
+        if self.leads:
+            lines.append(f"       {self.leads} lead(s) not counted: job-API jobs without a full"
+                         " job description")
         if self.runs:
             lines.append(f"       {self.runs} discovery run(s), {self.failed_runs} failed"
                          " (details: uv run jh logs tail)")
@@ -102,10 +111,13 @@ def build_report(conn: sqlite3.Connection, constraints: Constraints | None, days
     rows: dict[str, Row] = {}
     for job in jobs:
         row = rows.setdefault(channel_of(job["source"]), Row(channel_of(job["source"])))
-        for target in (row, report.total):
+        full = not job["needs_jd"] and bool(job["description"]) \
+            and len(job["description"].strip()) >= MIN_JD_CHARS
+        lead = job["source"].startswith("api:") and not full
+        report.leads += int(lead)
+        for target in ((row,) if lead else (row, report.total)):
             target.new += 1
-            if not job["needs_jd"] and job["description"] \
-                    and len(job["description"].strip()) >= MIN_JD_CHARS:
+            if full:
                 target.with_jd += 1
             if (job["n_sources"] or 0) > 1:
                 target.overlap += 1
