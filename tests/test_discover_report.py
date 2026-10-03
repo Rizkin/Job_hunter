@@ -79,3 +79,17 @@ def test_cli_report(persona_home, conn):
     res = CliRunner().invoke(app, ["discover", "report", "--days", "7"])
     assert res.exit_code == 0, res.output
     assert "board:greenhouse" in res.output and "relevant jobs per week" in res.output
+
+
+def test_api_jobs_without_a_full_jd_are_leads_outside_the_targets(conn):
+    add(conn, "Acme", "Analytics Engineer", "greenhouse", ats="greenhouse")
+    add(conn, "PayCo", "BI Engineer", "api:adzuna", jd="short snippet", partial=True)
+    add(conn, "Finly", "Data Engineer", "api:serpapi")
+    add(conn, "Initech", "Data Engineer", "email:linkedin", jd=None, portal="linkedin")
+    report = build_report(conn, load_constraints(), days=7)
+    rows = {r.channel: r for r in report.rows}
+    assert rows["api:adzuna"].new == 1                    # still listed in its own row
+    assert report.leads == 1
+    assert report.total.new == 3 and report.total.with_jd == 2     # email job still counts
+    text = report.render()
+    assert "total without leads" in text and "1 lead(s) not counted" in text
