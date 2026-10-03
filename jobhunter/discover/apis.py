@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import re
 import sqlite3
 from dataclasses import dataclass, field
 from typing import Any
@@ -104,6 +105,16 @@ class ApiResult:
     postings: list[JobPosting] = field(default_factory=list)
     calls: int = 0
     stopped: str | None = None       # why the run stopped early (cap reached)
+    errors: list[str] = field(default_factory=list)   # per-query failures (the run goes on)
+
+
+SLOW_TIMEOUT = 60.0                  # JSearch and SerpApi can take 20-40 s per search
+
+
+def safe_error(query: str, exc: Exception) -> str:
+    """Error text without URL query strings: Adzuna and SerpApi carry the key in the URL."""
+    text = re.sub(r"\?[^\s'\"]*", "?...", f"{type(exc).__name__}: {exc}")
+    return f"{query!r}: {text}"[:200]
 
 
 # ---------------------------------------------------------------- C1 Adzuna
@@ -120,10 +131,14 @@ def adzuna(conn: sqlite3.Connection, client: httpx.Client, queries: list[str], w
             result.stopped = str(exc)
             break
         result.calls += 1
-        resp = client.get(ADZUNA_API.format(country=country), params={
-            "app_id": app_id, "app_key": app_key, "what": query, "where": where,
-            "results_per_page": 50, "content-type": "application/json"})
-        resp.raise_for_status()
+        try:
+            resp = client.get(ADZUNA_API.format(country=country), params={
+                "app_id": app_id, "app_key": app_key, "what": query, "where": where,
+                "results_per_page": 50, "content-type": "application/json"})
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            result.errors.append(safe_error(query, exc))
+            continue
         for item in resp.json().get("results") or []:
             company = ((item.get("company") or {}).get("display_name") or "").strip()
             title = (item.get("title") or "").strip()
@@ -153,10 +168,14 @@ def serpapi(conn: sqlite3.Connection, client: httpx.Client, queries: list[str], 
             result.stopped = str(exc)
             break
         result.calls += 1
-        resp = client.get(SERPAPI_API, params={"engine": "google_jobs", "q": query,
-                                               "location": where, "hl": "en", "gl": "in",
-                                               "api_key": key})
-        resp.raise_for_status()
+        try:
+            resp = client.get(SERPAPI_API, params={"engine": "google_jobs", "q": query,
+                                                   "location": where, "hl": "en", "gl": "in",
+                                                   "api_key": key}, timeout=SLOW_TIMEOUT)
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            result.errors.append(safe_error(query, exc))
+            continue
         for item in resp.json().get("jobs_results") or []:
             company, title = item.get("company_name"), item.get("title")
             if not (company and title):
@@ -190,10 +209,15 @@ def jsearch(conn: sqlite3.Connection, client: httpx.Client, queries: list[str], 
             result.stopped = str(exc)
             break
         result.calls += 1
-        resp = client.get(JSEARCH_API, headers={"x-api-key": key},
-                          params={"query": f"{query} in {where}" if where else query,
-                                  "country": country, "num_pages": 1})
-        resp.raise_for_status()
+        try:
+            resp = client.get(JSEARCH_API, headers={"x-api-key": key},
+                              params={"query": f"{query} in {where}" if where else query,
+                                      "country": country, "num_pages": 1},
+                              timeout=SLOW_TIMEOUT)
+            resp.raise_for_status()
+        except httpx.HTTPError as exc:
+            result.errors.append(safe_error(query, exc))
+            continue
         data = resp.json().get("data") or {}
         for item in (data.get("jobs") if isinstance(data, dict) else data) or []:
             company, title = item.get("employer_name"), item.get("job_title")

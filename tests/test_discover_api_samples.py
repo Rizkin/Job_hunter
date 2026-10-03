@@ -99,3 +99,30 @@ def test_partial_caps_in_settings_keep_the_other_defaults(conn, monkeypatch):
         stats, notes = discover_apis(conn, c, DiscoverySettings(api_daily_caps={"adzuna": 3}),
                                      ["analytics"], ["jsearch"])
     assert notes[0].startswith("jsearch: 1 call(s)")       # jsearch kept its default cap (6)
+
+
+def test_a_slow_query_is_skipped_and_the_rest_continue(conn, monkeypatch):
+    monkeypatch.setenv("JH_JSEARCH_API_KEY", "k")
+    timeouts: list = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        timeouts.append(request.extensions.get("timeout", {}).get("read"))
+        if "first" in str(request.url):
+            raise httpx.ReadTimeout("The read operation timed out", request=request)
+        return httpx.Response(200, text=(FIX / "jsearch_sample.json").read_text("utf-8"))
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+        res = apis.jsearch(conn, c, ["first", "second"], "India", cap=6)
+    assert len(res.postings) == 3 and len(res.errors) == 1 and "ReadTimeout" in res.errors[0]
+    assert timeouts == [apis.SLOW_TIMEOUT, apis.SLOW_TIMEOUT]
+
+
+def test_errors_never_show_keys_from_urls(conn, monkeypatch):
+    monkeypatch.setenv("JH_SERPAPI_KEY", "SECRET123")
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, text="bad key")
+
+    with httpx.Client(transport=httpx.MockTransport(handler)) as c:
+        res = apis.serpapi(conn, c, ["analytics"], "India", cap=5)
+    assert res.errors and "SECRET123" not in res.errors[0] and "401" in res.errors[0]
