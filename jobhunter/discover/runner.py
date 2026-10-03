@@ -112,11 +112,13 @@ def discover_apis(conn: sqlite3.Connection, client: httpx.Client, disc, queries:
                     else:
                         raise JHError(f"unknown source {source!r} (adzuna, serpapi, jsearch, apify)")
                 except httpx.HTTPError as exc:
-                    stats.errors.append(f"{source}: {exc}")
-                    log.warning("%s failed: %s", source, exc)
+                    msg = apis.safe_error(source, exc)
+                    stats.errors.append(msg)
+                    log.warning("%s failed: %s", source, msg)
                     continue
                 for posting in res.postings:
                     stats.add(conn, posting)
+                stats.errors.extend(f"{source}: {e}" for e in res.errors)
                 notes.append(f"{source}: {res.calls} call(s), {len(res.postings)} job(s)"
                              + (f"; stopped: {res.stopped}" if res.stopped else ""))
         st.set("ok", seen=stats.seen, created=stats.created, errors=len(stats.errors))
