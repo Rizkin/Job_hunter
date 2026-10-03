@@ -5,6 +5,8 @@ Branch: `cloud-build-1uvhzy` (PR #4: OpenRig runtime, Phase 1 + 2). Built by Cla
 is done by the OpenRig runtime team (`OPENRIG-RUNTIME.md`); Claude Code only develops.
 
 ## Needs human
+- **Discovery v2 sign-off (blocks all other work).** Read `DISCOVERY-PLAN.md` and answer its
+  section 6 decisions. Seat tests and the pilot wait until discovery is signed off.
 0. **Runtime team: launched, first scout test passed; next is the screener test.** Done on your
    machine (WSL, OpenRig 0.6.2): `rig spec preflight` and `rig up` pass, five seats run and wait for
    work, the queue commands in the role files are now the real ones (`handoff-and-complete`,

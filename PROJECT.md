@@ -7,7 +7,8 @@
 ## Goal
 Apply to a high volume of well-matched jobs (target 500 to 1,000 per week)
 with a resume tailored to each posting, while staying honest, inside a small
-API budget, and without putting the user's portal accounts at risk.
+API budget, and with the risk to the user's portal accounts kept low and under the user's
+control (portal reading is opt-in per portal).
 
 ## Principles
 1. **Honest tailoring.** Tools and projects are flexible in *selection and
@@ -17,8 +18,10 @@ API budget, and without putting the user's portal accounts at risk.
 2. **Right channel per job.** Company application forms (Greenhouse, Lever,
    Ashby, later others) can be filled and, once trusted, submitted
    automatically. Portal jobs (LinkedIn, Naukri, Indeed, Instahyre, Foundit,
-   Wellfound) are discovered via alert emails and applied to by the human in
-   assist mode, with everything pre-prepared.
+   Wellfound) are discovered via alert emails, job-search APIs, and (opt-in per portal)
+   reading the portal with the user's own login; they are applied to by the human in
+   assist mode, with everything pre-prepared. Scraping and logging in are allowed for
+   discovery under the guardrails in `rig/CULTURE.md`; applying on portals is never automated.
 3. **Earned autonomy.** Submission starts at `dry_run`, moves to `supervised`,
    and is promoted to `auto` per adapter only after a run of clean approvals.
 4. **Cheap by design.** Deterministic filters before LLMs, cheap models for
@@ -134,6 +137,16 @@ API budget, and without putting the user's portal accounts at risk.
 - A small local web UI (Datasette to start, Streamlit or similar later):
   review queue (approve/reject/edit), job + JD + resume diff view, human
   queue, budgets, applications by portal and resume version.
+
+## M7 — Discovery v2 (plan: `DISCOVERY-PLAN.md`, needs user sign-off before code)
+- A: more company job systems (Workday, SmartRecruiters, Workable, Recruitee, SuccessFactors,
+  Oracle, and India-common ones where a public feed exists).
+- B: the company watchlist builds itself: companies found through any channel are matched to
+  their job system and proposed for the watchlist; the user approves.
+- C: free / free-tier job-search APIs (Adzuna, JSearch, SerpApi Google Jobs, Apify actors).
+- LinkedIn (user has Premium) and Naukri: reading allowed, opt-in, read-only, rate-capped.
+- Acceptance: the user's sign-off numbers (jobs per week, share with a full JD), measured per
+  channel by a discovery report.
 
 ## Runtime (Phases 1-4, after M6)
 - **Seat commands** (Phase 1): `jh score|tailor|critic|answers prepare | submit`, with versioned

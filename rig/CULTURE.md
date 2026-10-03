@@ -12,12 +12,18 @@ section applies to everyone.
   reordering, emphasizing and cutting are fine; adding is not. Code enforces it, not only prompts.
 - **Protected fields are immutable:** titles, companies, dates, education and contact details
   are copied verbatim from the master profile.
-- **Job portals are discovery-and-assist only.** Never log in to, scrape, or click on
-  LinkedIn, Naukri, Indeed, Instahyre, Foundit or Wellfound. Portal jobs arrive via alert
-  emails or manual input; applying on a portal means opening the page for the human, with
-  everything prepared.
+- **Job portals: reading for discovery is allowed; applying stays human.** Logging in to and
+  reading LinkedIn, Naukri, Indeed, Instahyre, Foundit or Wellfound (or third-party scraping
+  APIs for them) is no longer a hard block (user decision, 3 Oct 2026). Guardrails:
+  - opt-in per portal in `config/settings.yaml`, default off; the user turns it on and accepts the
+    account risk (these sites forbid automated access in their terms and can restrict accounts);
+  - the user's own account and browser profile, logged in by the user (no stored passwords);
+  - read-only: never apply, message, connect, follow, like, post, or change anything on the account;
+  - low, fixed rates from settings, a daily cap, stop at the first warning sign;
+  - applying on a portal stays with the human (CLAUDE.md rule 2: seats never submit on portals).
 - **No evasion tech.** No captcha solving, stealth or fingerprint spoofing, no proxy rotation.
-  A captcha, login wall or verification code sends the job to the human queue.
+  A captcha, login wall, checkpoint or verification code stops the run and goes to the human
+  queue. This still holds for portal reading.
 - **Budget caps are hard stops.** A provider's key limit ends the work; never look for another
   key or provider.
 - **Secrets and personal data:** never read, print, log or commit `.env`, `profile/*.yaml`
@@ -29,7 +35,8 @@ section applies to everyone.
 ## For Claude Code (development)
 - **Never submit a real application during development.** The default mode is `dry_run`.
   Tests must never reach a real submit button. Only the user turns on submission, per adapter.
-- Tests use the fake persona in `tests/fixtures/`; no network, no real profile files.
+- Tests use the fake persona in `tests/fixtures/`; no network, no real profile files. Portal and
+  job-API code is tested against saved fixture pages and responses, never the live sites.
 - Stay inside this repository. No `sudo`, no global installs. Push only the designated branch;
   never merge a PR or rewrite history.
 - Evidence over claims: "done" means `uv run pytest -q` and `uv run ruff check .` are green.
@@ -46,8 +53,9 @@ These are hard rules. Your `role.md` says what your seat does; this says what no
   `config/settings.yaml`, `.env`, `Resumes/` or the SQLite file yourself.
 - **Data out only through `uv run jh <step> submit` files.** Never edit code, the database,
   `rig.yaml`, or any file other than the `.out.json` that your prepare file names.
-- **Never open a portal site** (LinkedIn, Naukri, Indeed, Instahyre, Foundit, Wellfound), and
-  never browse the web at all. The `jh` commands and the files they write are your only input.
+- **Never open a portal site** (LinkedIn, Naukri, Indeed, Instahyre, Foundit, Wellfound) yourself,
+  and never browse the web at all. Portal reading happens only inside `jh discover ...` commands,
+  in code, when the user has enabled it. The `jh` commands and the files they write are your only input.
 - **Every number, tool, date and employer in your output must come from the prepare file.**
   The app re-checks everything; a rejected item costs a round. Say "unknown" instead of guessing.
 - **Submissions:** the user submits applications. A seat may submit only if all of these hold:
