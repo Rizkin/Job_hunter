@@ -1,7 +1,6 @@
 # Discovery v2 plan
 
-Status: **plan approved by the user on 3 Oct 2026 (decisions in section 6); waiting for the
-remaining inputs (N, seed companies) and the user's go before code.** Scope chosen by the user: A (more company job systems) + B (the watchlist builds
+Status: **approved; the user gave the go on 3 Oct 2026. Implementation in progress.** Scope chosen by the user: A (more company job systems) + B (the watchlist builds
 itself) + a list of free / free-tier job APIs + use of the user's LinkedIn Premium. Option D
 (bookmarklet) is out of scope for now. Scraping and login are allowed for discovery under the
 guardrails in `rig/CULTURE.md` ("Job portals").
@@ -20,7 +19,7 @@ LinkedIn and Naukri except as email notifications.
 
 | Measure | Target |
 |---|---|
-| New relevant jobs per week (pass the rule prefilter: location, years, salary...) | **N = ___** |
+| New relevant jobs per week (pass the rule prefilter: location, years, salary...) | **N = 100** (approved) |
 | Share of new jobs that arrive with a full job description (no pasting) | **≥ 80%** (approved) |
 | Share of LinkedIn / Naukri jobs among them | ___ % (or "any") |
 | Duplicates across channels shown once | yes |
@@ -132,9 +131,9 @@ Each adapter: detect from a careers URL, list postings, fetch the full descripti
 
 ## 6. Decisions (user, 3 Oct 2026)
 
-1. Sign-off targets: approved (≥ 80% with a full JD). **Still open: N (relevant jobs per week).**
+1. Sign-off targets: approved (≥ 80% with a full JD). N = 100 relevant jobs per week.
 2. Order R1 → A1-A4, A8 → B1-B5 → C1-C3 → measure → L: **approved**.
-3. Target companies / sectors for the seed list (B4): **open**.
+3. Seed list (B4): **Bangalore fintech and SaaS analytics teams**.
 4. C2: **SerpApi Google Jobs** first (JSearch not used for now).
 5. Free keys (Adzuna, SerpApi, Apify): the user creates them when the tasks get there; `.env` only.
 6. L4 guard-test change (portal code in `jobhunter/discover/portals/`): **approved**.
