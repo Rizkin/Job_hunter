@@ -5,6 +5,7 @@ and stops at the daily cap in settings, so free tiers are never exceeded.
 - Adzuna: title, company, location and a snippet (`partial`: not a full job description).
   Personal use only under Adzuna's terms.
 - SerpApi Google Jobs: full descriptions and apply links across the boards Google indexes.
+- JSearch (OpenWebNinja): Google for Jobs data too (full descriptions, apply links incl. LinkedIn).
 - Apify: runs the actors you configure (for example a LinkedIn or Naukri jobs scraper, no login)
   and maps their fields with the `fields:` table you give, since every actor differs.
 
@@ -32,10 +33,11 @@ log = get_logger("discover")
 
 ADZUNA_API = "https://api.adzuna.com/v1/api/jobs/{country}/search/1"
 SERPAPI_API = "https://serpapi.com/search.json"
+JSEARCH_API = "https://api.openwebninja.com/jsearch/search-v2"
 APIFY_RUN = "https://api.apify.com/v2/acts/{actor}/run-sync-get-dataset-items"
 
 KEYS = {"adzuna": ("JH_ADZUNA_APP_ID", "JH_ADZUNA_APP_KEY"), "serpapi": ("JH_SERPAPI_KEY",),
-        "apify": ("JH_APIFY_TOKEN",)}
+        "jsearch": ("JH_JSEARCH_API_KEY",), "apify": ("JH_APIFY_TOKEN",)}
 
 
 class BudgetExhausted(JHError):
@@ -160,14 +162,54 @@ def serpapi(conn: sqlite3.Connection, client: httpx.Client, queries: list[str], 
             if not (company and title):
                 continue
             ext = item.get("detected_extensions") or {}
+            posted = ext.get("posted_at") or next(
+                (e for e in item.get("extensions") or [] if "ago" in str(e)), None)
             links = [o.get("link") for o in item.get("apply_options") or []]
             job = JobPosting(
                 company=company.strip(), title=title.strip(), source="api:serpapi",
                 location=item.get("location"), description=item.get("description") or None,
-                external_id=item.get("job_id"), posted_at=ext.get("posted_at"),
+                external_id=item.get("job_id"), posted_at=posted,
                 remote=bool(ext.get("work_from_home")) or looks_remote(item.get("location")),
                 source_ref=f"serpapi:{(item.get('job_id') or '')[:200]}")
             result.postings.append(_apply_info(job, links or [item.get("share_link")]))
+    return result
+
+
+# ---------------------------------------------------------------- JSearch (OpenWebNinja)
+
+
+def jsearch(conn: sqlite3.Connection, client: httpx.Client, queries: list[str], where: str,
+            cap: int, country: str = "in") -> ApiResult:
+    """One call per query: `<query> in <where>`, first page (about 10 jobs)."""
+    key = _key("JH_JSEARCH_API_KEY")
+    result = ApiResult()
+    for query in queries:
+        try:
+            spend_call(conn, "jsearch", cap)
+        except BudgetExhausted as exc:
+            result.stopped = str(exc)
+            break
+        result.calls += 1
+        resp = client.get(JSEARCH_API, headers={"x-api-key": key},
+                          params={"query": f"{query} in {where}" if where else query,
+                                  "country": country, "num_pages": 1})
+        resp.raise_for_status()
+        data = resp.json().get("data") or {}
+        for item in (data.get("jobs") if isinstance(data, dict) else data) or []:
+            company, title = item.get("employer_name"), item.get("job_title")
+            if not (company and title):
+                continue
+            location = item.get("job_location") or ", ".join(
+                str(p) for p in (item.get("job_city"), item.get("job_state")) if p)
+            links = [item.get("job_apply_link")] + [o.get("apply_link")
+                                                    for o in item.get("apply_options") or []]
+            job = JobPosting(
+                company=company.strip(), title=title.strip(), source="api:jsearch",
+                location=location or None, description=item.get("job_description") or None,
+                external_id=item.get("job_id"), posted_at=item.get("job_posted_at_datetime_utc"),
+                remote=bool(item.get("job_is_remote")) or looks_remote(location),
+                source_ref=f"jsearch:{(item.get('job_id') or '')[:200]}")
+            result.postings.append(_apply_info(job, links))
     return result
 
 
@@ -180,12 +222,19 @@ DEFAULT_FIELDS = {"title": "title", "company": "companyName", "location": "locat
 
 
 def _pick(item: dict, path: str | None) -> Any:
-    """`a.b.c` lookup in nested dicts."""
+    """`a.b.c` lookup in nested dicts; `a.list[].b` collects `b` from each list element."""
     value: Any = item
     for part in (path or "").split("."):
         if not part:
             return None
-        value = value.get(part) if isinstance(value, dict) else None
+        if part.endswith("[]"):
+            value = value.get(part[:-2]) if isinstance(value, dict) else None
+            value = value if isinstance(value, list) else None
+            continue
+        if isinstance(value, list):
+            value = [v.get(part) for v in value if isinstance(v, dict) and v.get(part)]
+        else:
+            value = value.get(part) if isinstance(value, dict) else None
     return value
 
 

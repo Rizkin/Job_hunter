@@ -51,12 +51,17 @@ discovery:
   queries: []
   adzuna_where: Bangalore
   serpapi_location: Bangalore, Karnataka, India
-  api_daily_caps: {adzuna: 50, serpapi: 8, apify: 1}   # calls/day; free tiers: 250/day, 250/month, $5/month
-  # Apify actors (no login). Example, after choosing an actor on apify.com:
+  jsearch_where: Bangalore
+  # calls/day; free tiers: Adzuna 250/day, SerpApi 250/month, JSearch 200/month, Apify $5/month
+  api_daily_caps: {adzuna: 10, serpapi: 8, jsearch: 6, apify: 1}   # Adzuna = snippets only: kept low
+  # Apify actors (no login). Tested 3 Oct 2026: Naukri, ~$0.003 per detailed job, minimum 50 jobs
+  # per run (about $0.15). Uncomment to use; one run per day by default (api_daily_caps.apify).
   # apify_runs:
-  #   - name: linkedin
-  #     actor: <user>~<actor-name>
-  #     input: {keywords: "analytics engineer", location: "Bangalore", maxItems: 50}
-  #     fields: {title: title, company: companyName, location: location,
-  #              description: descriptionText, url: jobUrl, apply_url: applyUrl, posted_at: postedAt}
+  #   - name: naukri
+  #     actor: muhammetakkurtt~naukri-job-scraper
+  #     input: {jobBoard: naukri, keyword: analytics, maxJobs: 50, fetchDetails: true}
+  #     fields: {title: jobDetails.title, company: jobDetails.companyDetail.name,
+  #              location: "jobDetails.locations[].label", description: jobDetails.description,
+  #              url: jobDetails.staticUrl, apply_url: jobDetails.applyRedirectUrl,
+  #              posted_at: jobDetails.createdDate}
   apify_runs: []
