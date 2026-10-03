@@ -346,6 +346,9 @@ class FitSettings(Loose):
 class DiscoverySettings(Loose):
     companies_file: str = "config/companies.yaml"
     mail_import_dir: str = "data/mail-import"
+    # sign-off targets for `jh discover report` (DISCOVERY-PLAN.md section 2)
+    target_relevant_per_week: int = 100
+    target_full_jd_share: float = 0.8
 
 
 class Settings(Loose):

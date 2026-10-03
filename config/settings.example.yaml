@@ -37,3 +37,6 @@ apply:
 discovery:
   companies_file: config/companies.yaml
   mail_import_dir: data/mail-import
+  # discovery targets, checked by `uv run jh discover report`
+  target_relevant_per_week: 100
+  target_full_jd_share: 0.8

@@ -61,6 +61,28 @@ def discover_companies_cmd(
         echo(f"  error: {err}")
 
 
+@discover_app.command("report")
+def discover_report_cmd(
+    days: int = typer.Option(7, "--days", help="Window: jobs first seen in the last N days."),
+) -> None:
+    """Per channel: new jobs, share with a full JD, share passing the prefilter, overlap."""
+    from jobhunter.config import ConfigMissing, load_constraints, load_settings
+    from jobhunter.discover.report import build_report
+
+    try:
+        constraints = load_constraints()
+    except ConfigMissing:
+        constraints = None
+    try:
+        disc = load_settings().discovery
+        targets = (disc.target_relevant_per_week, disc.target_full_jd_share)
+    except ConfigMissing:
+        targets = (100, 0.8)
+    report = build_report(open_db(), constraints, days=days, target_per_week=targets[0],
+                          target_jd_share=targets[1])
+    echo(report.render())
+
+
 @discover_app.command("import-mail")
 def discover_import_mail(path: Path = typer.Argument(..., help=".eml, .mbox, or a folder")) -> None:
     """Import portal job-alert emails (LinkedIn, Naukri, Indeed, Instahyre, Foundit, Wellfound)."""
