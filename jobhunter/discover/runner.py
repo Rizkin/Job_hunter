@@ -60,7 +60,7 @@ class DiscoverStats:
 
 
 def discover_companies(conn: sqlite3.Connection, companies: Companies, client: httpx.Client,
-                       only: str | None = None) -> DiscoverStats:
+                       only: str | None = None, opts=None) -> DiscoverStats:
     stats = DiscoverStats()
     with stage("discover", conn=conn, source="companies") as st:
         for company in companies.companies:
@@ -68,8 +68,9 @@ def discover_companies(conn: sqlite3.Connection, companies: Companies, client: h
                 continue
             with log_context(company=company.name):
                 try:
-                    postings = fetch_board(client, company.ats, company.board, company.name)
-                except httpx.HTTPError as exc:
+                    postings = fetch_board(client, company.ats, company.board, company.name,
+                                           opts)
+                except (httpx.HTTPError, ValueError) as exc:
                     msg = f"{company.name} ({company.ats}:{company.board}): {exc}"
                     stats.errors.append(msg)
                     log.warning("board fetch failed: %s", msg)
@@ -175,8 +176,9 @@ def add_company(client: httpx.Client, careers_url: str, name: str | None,
     ref = detect_from_page(client, careers_url)
     if ref is None:
         raise JHError(
-            f"could not find a Greenhouse, Lever or Ashby board on {careers_url}. Open the page,"
-            " click any job, and pass that job's URL instead (it usually shows the board)."
+            f"could not find a supported job board on {careers_url} (Greenhouse, Lever, Ashby,"
+            " SmartRecruiters, Workable, Recruitee, Workday, or job data in the page). Open the"
+            " page, click any job, and pass that job's URL instead (it usually shows the board)."
         )
     target = path or companies_path()
     data = {"companies": []}

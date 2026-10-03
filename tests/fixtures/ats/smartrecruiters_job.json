@@ -1,0 +1,29 @@
+{
+ "id": "744000011",
+ "name": "Senior Analytics Engineer",
+ "releasedDate": "2026-09-30T10:00:00.000Z",
+ "location": {
+  "city": "Bengaluru",
+  "region": "Karnataka",
+  "country": "in",
+  "remote": false
+ },
+ "postingUrl": "https://jobs.smartrecruiters.com/PayCo/744000011-senior-analytics-engineer",
+ "applyUrl": "https://jobs.smartrecruiters.com/oneclick-ui/company/PayCo/publication/abc",
+ "jobAd": {
+  "sections": {
+   "companyDescription": {
+    "title": "Company",
+    "text": "<p>PayCo is a fintech.</p>"
+   },
+   "jobDescription": {
+    "title": "Job Description",
+    "text": "<p>We are hiring an analytics engineer.</p><ul><li>5+ years with SQL and dbt</li><li>Looker dashboards for finance teams</li></ul><p>You will own the metrics layer for payments and lending, partner with finance and product, and mentor two analysts. Bangalore, hybrid, three days in office.</p>"
+   },
+   "qualifications": {
+    "title": "Qualifications",
+    "text": "<ul><li>BigQuery</li><li>Python</li></ul>"
+   }
+  }
+ }
+}

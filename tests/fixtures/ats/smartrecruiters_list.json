@@ -1,0 +1,28 @@
+{
+ "offset": 0,
+ "limit": 100,
+ "totalFound": 2,
+ "content": [
+  {
+   "id": "744000011",
+   "name": "Senior Analytics Engineer",
+   "location": {
+    "city": "Bengaluru",
+    "region": "Karnataka",
+    "country": "in",
+    "remote": false
+   },
+   "releasedDate": "2026-09-30T10:00:00.000Z"
+  },
+  {
+   "id": "744000012",
+   "name": "Account Executive",
+   "location": {
+    "city": "Austin",
+    "region": "TX",
+    "country": "us",
+    "remote": false
+   }
+  }
+ ]
+}

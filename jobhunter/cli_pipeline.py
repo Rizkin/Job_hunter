@@ -32,6 +32,19 @@ def http_client():
     return make_client()
 
 
+def board_options():
+    """Per-job fetch limits for Workday, SmartRecruiters and JSON-LD pages (settings.discovery)."""
+    from jobhunter.config import ConfigMissing, load_settings
+    from jobhunter.discover.boards import BoardOptions
+
+    try:
+        disc = load_settings().discovery
+    except ConfigMissing:
+        return BoardOptions()
+    return BoardOptions(location_keywords=tuple(disc.location_keywords),
+                        max_jobs=disc.max_jobs_per_company, delay=disc.request_delay_seconds)
+
+
 def read_text_input(file: Path | None) -> str:
     if file is not None:
         return Path(file).read_text(encoding="utf-8")
@@ -55,7 +68,7 @@ def discover_companies_cmd(
         raise JHError("config/companies.yaml has no companies; add one: uv run jh companies add <url>")
     conn = open_db()
     with http_client() as client:
-        stats = discover_companies(conn, companies, client, only=company)
+        stats = discover_companies(conn, companies, client, only=company, opts=board_options())
     echo(stats.summary())
     for err in stats.errors:
         echo(f"  error: {err}")

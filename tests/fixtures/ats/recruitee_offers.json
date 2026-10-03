@@ -1,0 +1,18 @@
+{
+ "offers": [
+  {
+   "id": 1201,
+   "slug": "bi-engineer",
+   "title": "BI Engineer",
+   "description": "<p>We are hiring an analytics engineer.</p><ul><li>5+ years with SQL and dbt</li><li>Looker dashboards for finance teams</li></ul><p>You will own the metrics layer for payments and lending, partner with finance and product, and mentor two analysts. Bangalore, hybrid, three days in office.</p>",
+   "requirements": "<p>Looker, SQL</p>",
+   "location": "Bengaluru, Karnataka, India",
+   "city": "Bengaluru",
+   "country": "India",
+   "remote": false,
+   "careers_url": "https://saasly.recruitee.com/o/bi-engineer",
+   "careers_apply_url": "https://saasly.recruitee.com/o/bi-engineer/c/new",
+   "published_at": "2026-09-27 08:00:00 UTC"
+  }
+ ]
+}

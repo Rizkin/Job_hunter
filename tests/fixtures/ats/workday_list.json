@@ -1,0 +1,32 @@
+{
+ "total": 3,
+ "jobPostings": [
+  {
+   "title": "Lead Data Analyst",
+   "externalPath": "/job/Bengaluru/Lead-Data-Analyst_R-1001",
+   "locationsText": "Bengaluru",
+   "postedOn": "Posted 2 Days Ago",
+   "bulletFields": [
+    "R-1001"
+   ]
+  },
+  {
+   "title": "Analytics Engineer",
+   "externalPath": "/job/Remote-India/Analytics-Engineer_R-1002",
+   "locationsText": "Remote - India",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "R-1002"
+   ]
+  },
+  {
+   "title": "Warehouse Associate",
+   "externalPath": "/job/Dallas/Warehouse-Associate_R-1003",
+   "locationsText": "Dallas, TX",
+   "postedOn": "Posted Today",
+   "bulletFields": [
+    "R-1003"
+   ]
+  }
+ ]
+}

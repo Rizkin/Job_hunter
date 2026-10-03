@@ -40,3 +40,8 @@ discovery:
   # discovery targets, checked by `uv run jh discover report`
   target_relevant_per_week: 100
   target_full_jd_share: 0.8
+  # Workday / SmartRecruiters / careers pages read one page per job: only postings whose location
+  # contains one of these words, at most max_jobs_per_company per run, request_delay_seconds apart
+  location_keywords: [bangalore, bengaluru, india, remote]
+  max_jobs_per_company: 200
+  request_delay_seconds: 0.3

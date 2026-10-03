@@ -349,6 +349,12 @@ class DiscoverySettings(Loose):
     # sign-off targets for `jh discover report` (DISCOVERY-PLAN.md section 2)
     target_relevant_per_week: int = 100
     target_full_jd_share: float = 0.8
+    # Workday / SmartRecruiters / JSON-LD read one page per job: keep only postings whose
+    # location contains one of these words, at most this many per company per run, paced
+    location_keywords: list[str] = Field(
+        default_factory=lambda: ["bangalore", "bengaluru", "india", "remote"])
+    max_jobs_per_company: int = 200
+    request_delay_seconds: float = 0.3
 
 
 class Settings(Loose):
@@ -368,7 +374,8 @@ class Settings(Loose):
 
 # ---------------------------------------------------------------- companies
 
-Ats = Literal["greenhouse", "lever", "ashby"]
+Ats = Literal["greenhouse", "lever", "ashby", "smartrecruiters", "workable", "recruitee", "workday",
+              "jsonld"]
 
 
 class Company(Strict):
