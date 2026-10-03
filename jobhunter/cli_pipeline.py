@@ -74,6 +74,45 @@ def discover_companies_cmd(
         echo(f"  error: {err}")
 
 
+@discover_app.command("apis")
+def discover_apis_cmd(
+    source: list[str] = typer.Option(None, "--source",
+                                     help="adzuna, serpapi or apify (repeatable). Default: every"
+                                          " source whose key is in .env."),
+) -> None:
+    """Search the job APIs (Adzuna, SerpApi Google Jobs, Apify actors) within daily caps."""
+    from jobhunter.config import ConfigMissing, load_constraints, load_settings
+    from jobhunter.discover import apis
+    from jobhunter.discover.runner import discover_apis
+
+    disc = load_settings().discovery
+    queries = list(disc.queries)
+    if not queries:
+        try:
+            queries = list(load_constraints().target_titles)
+        except ConfigMissing:
+            pass
+    if not queries:
+        raise JHError("no search queries: set discovery.queries in config/settings.yaml or"
+                      " target_titles in profile/constraints.yaml")
+    sources = list(source or [])
+    if not sources:
+        sources = [s for s in ("adzuna", "serpapi") if apis.key_present(s)]
+        if apis.key_present("apify") and disc.apify_runs:
+            sources.append("apify")
+    if not sources:
+        raise JHError("no job API configured: add JH_ADZUNA_APP_ID/JH_ADZUNA_APP_KEY,"
+                      " JH_SERPAPI_KEY or JH_APIFY_TOKEN to .env (see .env.example)")
+    conn = open_db()
+    with http_client() as client:
+        stats, notes = discover_apis(conn, client, disc, queries, sources)
+    for note in notes:
+        echo(note)
+    echo(stats.summary())
+    for err in stats.errors:
+        echo(f"  error: {err}")
+
+
 @discover_app.command("report")
 def discover_report_cmd(
     days: int = typer.Option(7, "--days", help="Window: jobs first seen in the last N days."),

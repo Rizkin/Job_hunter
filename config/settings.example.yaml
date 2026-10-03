@@ -47,3 +47,16 @@ discovery:
   request_delay_seconds: 0.3
   # company boards found in other channels' jobs: add automatically after this many jobs (0 = ask)
   auto_approve_min_jobs: 0
+  # job-search APIs: uv run jh discover apis   (keys in .env; empty queries = target_titles)
+  queries: []
+  adzuna_where: Bangalore
+  serpapi_location: Bangalore, Karnataka, India
+  api_daily_caps: {adzuna: 50, serpapi: 8, apify: 1}   # calls/day; free tiers: 250/day, 250/month, $5/month
+  # Apify actors (no login). Example, after choosing an actor on apify.com:
+  # apify_runs:
+  #   - name: linkedin
+  #     actor: <user>~<actor-name>
+  #     input: {keywords: "analytics engineer", location: "Bangalore", maxItems: 50}
+  #     fields: {title: title, company: companyName, location: location,
+  #              description: descriptionText, url: jobUrl, apply_url: applyUrl, posted_at: postedAt}
+  apify_runs: []

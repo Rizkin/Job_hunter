@@ -358,6 +358,15 @@ class DiscoverySettings(Loose):
     # `jh companies suggest`: add a suggested board automatically once it had this many jobs
     # (0 = always ask)
     auto_approve_min_jobs: int = 0
+    # job-search APIs (`jh discover apis`); keys live in .env. Empty queries = your target_titles
+    queries: list[str] = Field(default_factory=list)
+    adzuna_where: str = "Bangalore"
+    serpapi_location: str = "Bangalore, Karnataka, India"
+    # calls per API per day (free tiers: Adzuna 250/day, SerpApi 250/month, Apify $5/month)
+    api_daily_caps: dict[str, int] = Field(
+        default_factory=lambda: {"adzuna": 50, "serpapi": 8, "apify": 1})
+    # Apify actors to run: [{name, actor, input: {...}, fields: {title: ..., company: ...}}]
+    apify_runs: list[dict] = Field(default_factory=list)
 
 
 class Settings(Loose):

@@ -22,7 +22,8 @@ class JobPosting:
     posted_at: str | None = None
     remote: bool = False
     source_ref: str | None = None    # e.g. email Message-ID or board token
+    partial: bool = False            # description is only a snippet (e.g. a job API's excerpt)
 
     @property
     def has_jd(self) -> bool:
-        return bool(self.description and len(self.description.strip()) >= 200)
+        return not self.partial and bool(self.description and len(self.description.strip()) >= 200)

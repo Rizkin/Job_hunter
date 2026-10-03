@@ -104,7 +104,8 @@ def build_report(conn: sqlite3.Connection, constraints: Constraints | None, days
         row = rows.setdefault(channel_of(job["source"]), Row(channel_of(job["source"])))
         for target in (row, report.total):
             target.new += 1
-            if job["description"] and len(job["description"].strip()) >= MIN_JD_CHARS:
+            if not job["needs_jd"] and job["description"] \
+                    and len(job["description"].strip()) >= MIN_JD_CHARS:
                 target.with_jd += 1
             if (job["n_sources"] or 0) > 1:
                 target.overlap += 1

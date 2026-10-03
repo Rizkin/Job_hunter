@@ -85,6 +85,39 @@ def discover_companies(conn: sqlite3.Connection, companies: Companies, client: h
     return stats
 
 
+def discover_apis(conn: sqlite3.Connection, client: httpx.Client, disc, queries: list[str],
+                  sources: list[str]) -> tuple[DiscoverStats, list[str]]:
+    """Run the chosen job-search APIs within their daily caps. Returns (stats, notes)."""
+    from jobhunter.discover import apis
+
+    stats, notes = DiscoverStats(), []
+    caps = disc.api_daily_caps
+    with stage("discover", conn=conn, source="apis") as st:
+        for source in sources:
+            with log_context(source=source):
+                try:
+                    if source == "adzuna":
+                        res = apis.adzuna(conn, client, queries, disc.adzuna_where,
+                                          caps.get("adzuna", 0))
+                    elif source == "serpapi":
+                        res = apis.serpapi(conn, client, queries, disc.serpapi_location,
+                                           caps.get("serpapi", 0))
+                    elif source == "apify":
+                        res = apis.apify(conn, client, disc.apify_runs, caps.get("apify", 0))
+                    else:
+                        raise JHError(f"unknown source {source!r} (adzuna, serpapi, apify)")
+                except httpx.HTTPError as exc:
+                    stats.errors.append(f"{source}: {exc}")
+                    log.warning("%s failed: %s", source, exc)
+                    continue
+                for posting in res.postings:
+                    stats.add(conn, posting)
+                notes.append(f"{source}: {res.calls} call(s), {len(res.postings)} job(s)"
+                             + (f"; stopped: {res.stopped}" if res.stopped else ""))
+        st.set("ok", seen=stats.seen, created=stats.created, errors=len(stats.errors))
+    return stats, notes
+
+
 def import_mail(conn: sqlite3.Connection, path: Path) -> DiscoverStats:
     if not Path(path).exists():
         raise JHError(f"no such file or folder: {path}")
