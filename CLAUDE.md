@@ -32,7 +32,8 @@ product (the job-hunting pipeline) is done by an OpenRig team: see `OPENRIG-RUNT
 - `PROJECT.md`: the app spec, milestones M0-M6 with acceptance criteria.
 - `CONVENTIONS.md`: stack, layout, tests, guard tests, logging.
 - `rig/CULTURE.md`: hard boundaries. They apply to you exactly as written
-  (dry-run only, no invented resume facts, no portal automation, no captcha
+  (dry-run only, no invented resume facts, portal reading only under the CULTURE.md
+  guardrails and never applying on portals, no captcha
   or stealth, budget caps, never read real profile files or `Resumes/`).
 
 ## How to work
