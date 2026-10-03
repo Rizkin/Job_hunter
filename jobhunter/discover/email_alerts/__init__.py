@@ -22,7 +22,7 @@ from jobhunter.discover.normalize import canonical_url, looks_remote
 PORTALS: dict[str, dict[str, object]] = {
     "linkedin": {
         "senders": ("linkedin.com",),
-        "job_url": re.compile(r"linkedin\.com/(?:comm/)?jobs/view/(\d+)", re.I),
+        "job_url": re.compile(r"linkedin\.com/(?:comm/)?jobs/view/(?:[\w\-%]*?-)?(\d{6,})", re.I),
         "canonical": lambda m, u: f"https://www.linkedin.com/jobs/view/{m.group(1)}",
     },
     "naukri": {

@@ -77,7 +77,7 @@ def discover_companies_cmd(
 @discover_app.command("apis")
 def discover_apis_cmd(
     source: list[str] = typer.Option(None, "--source",
-                                     help="adzuna, serpapi or apify (repeatable). Default: every"
+                                     help="adzuna, serpapi, jsearch or apify (repeatable). Default: every"
                                           " source whose key is in .env."),
 ) -> None:
     """Search the job APIs (Adzuna, SerpApi Google Jobs, Apify actors) within daily caps."""
@@ -97,12 +97,12 @@ def discover_apis_cmd(
                       " target_titles in profile/constraints.yaml")
     sources = list(source or [])
     if not sources:
-        sources = [s for s in ("adzuna", "serpapi") if apis.key_present(s)]
+        sources = [s for s in ("adzuna", "serpapi", "jsearch") if apis.key_present(s)]
         if apis.key_present("apify") and disc.apify_runs:
             sources.append("apify")
     if not sources:
         raise JHError("no job API configured: add JH_ADZUNA_APP_ID/JH_ADZUNA_APP_KEY,"
-                      " JH_SERPAPI_KEY or JH_APIFY_TOKEN to .env (see .env.example)")
+                      " JH_SERPAPI_KEY, JH_JSEARCH_API_KEY or JH_APIFY_TOKEN to .env")
     conn = open_db()
     with http_client() as client:
         stats, notes = discover_apis(conn, client, disc, queries, sources)

@@ -148,11 +148,12 @@ def check_keys_and_budget(home: Path) -> list[Check]:
                          "" if present or not needed else f"add {api_key_env(provider)}=... to .env"))
     from jobhunter.discover.apis import key_present
 
-    found = [api for api in ("adzuna", "serpapi", "apify") if key_present(api)]
+    found = [api for api in ("adzuna", "serpapi", "jsearch", "apify") if key_present(api)]
     out.append(Check("discovery APIs", OK if found else WARN,
                      f"keys present: {', '.join(found) if found else 'none'}",
                      "" if found else "optional: add JH_ADZUNA_APP_ID/JH_ADZUNA_APP_KEY,"
-                     " JH_SERPAPI_KEY or JH_APIFY_TOKEN to .env (DISCOVERY-PLAN.md section 4)"))
+                     " JH_SERPAPI_KEY, JH_JSEARCH_API_KEY or JH_APIFY_TOKEN to .env"
+                     " (DISCOVERY-PLAN.md section 4)"))
     if settings:
         for task, choice in settings.models.items():
             if choice.model.strip().upper() == "REPLACE":

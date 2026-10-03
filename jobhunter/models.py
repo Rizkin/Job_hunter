@@ -362,9 +362,11 @@ class DiscoverySettings(Loose):
     queries: list[str] = Field(default_factory=list)
     adzuna_where: str = "Bangalore"
     serpapi_location: str = "Bangalore, Karnataka, India"
-    # calls per API per day (free tiers: Adzuna 250/day, SerpApi 250/month, Apify $5/month)
+    jsearch_where: str = "Bangalore"
+    # calls per API per day (free tiers: Adzuna 250/day, SerpApi 250/month, JSearch 200/month,
+    # Apify $5/month)
     api_daily_caps: dict[str, int] = Field(
-        default_factory=lambda: {"adzuna": 50, "serpapi": 8, "apify": 1})
+        default_factory=lambda: {"adzuna": 50, "serpapi": 8, "jsearch": 6, "apify": 1})
     # Apify actors to run: [{name, actor, input: {...}, fields: {title: ..., company: ...}}]
     apify_runs: list[dict] = Field(default_factory=list)
 

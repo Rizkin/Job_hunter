@@ -54,7 +54,7 @@ class DiscoverStats:
     def summary(self) -> str:
         text = f"{self.seen} seen, {self.created} new, {self.merged} already known"
         if self.needs_jd:
-            text += f", {self.needs_jd} need a JD (see: uv run jh queue)"
+            text += f", {self.needs_jd} without a full JD"
         if self.errors:
             text += f", {len(self.errors)} error(s)"
         return text
@@ -102,10 +102,13 @@ def discover_apis(conn: sqlite3.Connection, client: httpx.Client, disc, queries:
                     elif source == "serpapi":
                         res = apis.serpapi(conn, client, queries, disc.serpapi_location,
                                            caps.get("serpapi", 0))
+                    elif source == "jsearch":
+                        res = apis.jsearch(conn, client, queries, disc.jsearch_where,
+                                           caps.get("jsearch", 0))
                     elif source == "apify":
                         res = apis.apify(conn, client, disc.apify_runs, caps.get("apify", 0))
                     else:
-                        raise JHError(f"unknown source {source!r} (adzuna, serpapi, apify)")
+                        raise JHError(f"unknown source {source!r} (adzuna, serpapi, jsearch, apify)")
                 except httpx.HTTPError as exc:
                     stats.errors.append(f"{source}: {exc}")
                     log.warning("%s failed: %s", source, exc)
