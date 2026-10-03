@@ -346,6 +346,27 @@ class FitSettings(Loose):
 class DiscoverySettings(Loose):
     companies_file: str = "config/companies.yaml"
     mail_import_dir: str = "data/mail-import"
+    # sign-off targets for `jh discover report` (DISCOVERY-PLAN.md section 2)
+    target_relevant_per_week: int = 100
+    target_full_jd_share: float = 0.8
+    # Workday / SmartRecruiters / JSON-LD read one page per job: keep only postings whose
+    # location contains one of these words, at most this many per company per run, paced
+    location_keywords: list[str] = Field(
+        default_factory=lambda: ["bangalore", "bengaluru", "india", "remote"])
+    max_jobs_per_company: int = 200
+    request_delay_seconds: float = 0.3
+    # `jh companies suggest`: add a suggested board automatically once it had this many jobs
+    # (0 = always ask)
+    auto_approve_min_jobs: int = 0
+    # job-search APIs (`jh discover apis`); keys live in .env. Empty queries = your target_titles
+    queries: list[str] = Field(default_factory=list)
+    adzuna_where: str = "Bangalore"
+    serpapi_location: str = "Bangalore, Karnataka, India"
+    # calls per API per day (free tiers: Adzuna 250/day, SerpApi 250/month, Apify $5/month)
+    api_daily_caps: dict[str, int] = Field(
+        default_factory=lambda: {"adzuna": 50, "serpapi": 8, "apify": 1})
+    # Apify actors to run: [{name, actor, input: {...}, fields: {title: ..., company: ...}}]
+    apify_runs: list[dict] = Field(default_factory=list)
 
 
 class Settings(Loose):
@@ -365,7 +386,8 @@ class Settings(Loose):
 
 # ---------------------------------------------------------------- companies
 
-Ats = Literal["greenhouse", "lever", "ashby"]
+Ats = Literal["greenhouse", "lever", "ashby", "smartrecruiters", "workable", "recruitee", "workday",
+              "jsonld"]
 
 
 class Company(Strict):

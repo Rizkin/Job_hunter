@@ -32,6 +32,19 @@ def http_client():
     return make_client()
 
 
+def board_options():
+    """Per-job fetch limits for Workday, SmartRecruiters and JSON-LD pages (settings.discovery)."""
+    from jobhunter.config import ConfigMissing, load_settings
+    from jobhunter.discover.boards import BoardOptions
+
+    try:
+        disc = load_settings().discovery
+    except ConfigMissing:
+        return BoardOptions()
+    return BoardOptions(location_keywords=tuple(disc.location_keywords),
+                        max_jobs=disc.max_jobs_per_company, delay=disc.request_delay_seconds)
+
+
 def read_text_input(file: Path | None) -> str:
     if file is not None:
         return Path(file).read_text(encoding="utf-8")
@@ -55,10 +68,71 @@ def discover_companies_cmd(
         raise JHError("config/companies.yaml has no companies; add one: uv run jh companies add <url>")
     conn = open_db()
     with http_client() as client:
-        stats = discover_companies(conn, companies, client, only=company)
+        stats = discover_companies(conn, companies, client, only=company, opts=board_options())
     echo(stats.summary())
     for err in stats.errors:
         echo(f"  error: {err}")
+
+
+@discover_app.command("apis")
+def discover_apis_cmd(
+    source: list[str] = typer.Option(None, "--source",
+                                     help="adzuna, serpapi or apify (repeatable). Default: every"
+                                          " source whose key is in .env."),
+) -> None:
+    """Search the job APIs (Adzuna, SerpApi Google Jobs, Apify actors) within daily caps."""
+    from jobhunter.config import ConfigMissing, load_constraints, load_settings
+    from jobhunter.discover import apis
+    from jobhunter.discover.runner import discover_apis
+
+    disc = load_settings().discovery
+    queries = list(disc.queries)
+    if not queries:
+        try:
+            queries = list(load_constraints().target_titles)
+        except ConfigMissing:
+            pass
+    if not queries:
+        raise JHError("no search queries: set discovery.queries in config/settings.yaml or"
+                      " target_titles in profile/constraints.yaml")
+    sources = list(source or [])
+    if not sources:
+        sources = [s for s in ("adzuna", "serpapi") if apis.key_present(s)]
+        if apis.key_present("apify") and disc.apify_runs:
+            sources.append("apify")
+    if not sources:
+        raise JHError("no job API configured: add JH_ADZUNA_APP_ID/JH_ADZUNA_APP_KEY,"
+                      " JH_SERPAPI_KEY or JH_APIFY_TOKEN to .env (see .env.example)")
+    conn = open_db()
+    with http_client() as client:
+        stats, notes = discover_apis(conn, client, disc, queries, sources)
+    for note in notes:
+        echo(note)
+    echo(stats.summary())
+    for err in stats.errors:
+        echo(f"  error: {err}")
+
+
+@discover_app.command("report")
+def discover_report_cmd(
+    days: int = typer.Option(7, "--days", help="Window: jobs first seen in the last N days."),
+) -> None:
+    """Per channel: new jobs, share with a full JD, share passing the prefilter, overlap."""
+    from jobhunter.config import ConfigMissing, load_constraints, load_settings
+    from jobhunter.discover.report import build_report
+
+    try:
+        constraints = load_constraints()
+    except ConfigMissing:
+        constraints = None
+    try:
+        disc = load_settings().discovery
+        targets = (disc.target_relevant_per_week, disc.target_full_jd_share)
+    except ConfigMissing:
+        targets = (100, 0.8)
+    report = build_report(open_db(), constraints, days=days, target_per_week=targets[0],
+                          target_jd_share=targets[1])
+    echo(report.render())
 
 
 @discover_app.command("import-mail")
@@ -159,7 +233,87 @@ def companies_add(
 def companies_list() -> None:
     """Show the company watchlist."""
     for c in load_companies().companies:
-        echo(f"{c.name:30} {c.ats:11} {c.board}")
+        echo(f"{c.name:30} {c.ats:15} {c.board}")
+
+
+def _auto_approve() -> int:
+    from jobhunter.config import ConfigMissing, load_settings
+
+    try:
+        return load_settings().discovery.auto_approve_min_jobs
+    except ConfigMissing:
+        return 0
+
+
+@companies_app.command("suggest")
+def companies_suggest() -> None:
+    """Find company boards linked from jobs of other channels; list what waits for you."""
+    from jobhunter.discover.watchlist import harvest, pending
+
+    conn = open_db()
+    counts = harvest(conn, load_companies(), auto_approve_min_jobs=_auto_approve())
+    echo(f"scan: {counts['added']} new suggestion(s), {counts['updated']} updated,"
+         f" {counts['auto_approved']} auto-approved")
+    items = pending(conn)
+    if not items:
+        echo("nothing waiting")
+        return
+    for s in items:
+        where = f"{s.ats}:{s.board}" if s.ats else "needs a careers URL"
+        echo(f"{s.id:4} {s.name[:30]:30} {where[:45]:45} {s.jobs_seen:3} job(s)")
+    echo("approve: uv run jh companies approve <id> [<id>...]   reject: uv run jh companies"
+         " reject <id>")
+
+
+@companies_app.command("approve")
+def companies_approve(ids: list[int] = typer.Argument(..., help="Suggestion ids.")) -> None:
+    """Add suggested boards to config/companies.yaml."""
+    from jobhunter.discover.watchlist import approve
+
+    conn = open_db()
+    for sid in ids:
+        company = approve(conn, sid)
+        echo(f"added {company.name} ({company.ats}, board '{company.board}')")
+
+
+@companies_app.command("reject")
+def companies_reject(ids: list[int] = typer.Argument(..., help="Suggestion ids.")) -> None:
+    """Never suggest these boards again."""
+    from jobhunter.discover.watchlist import reject
+
+    conn = open_db()
+    for sid in ids:
+        reject(conn, sid)
+    echo(f"rejected {len(ids)} suggestion(s)")
+
+
+@companies_app.command("import")
+def companies_import(
+    file: Path = typer.Argument(..., help="CSV: name, careers_url (URL optional)."),
+) -> None:
+    """Add many companies at once from a CSV list."""
+    from jobhunter.discover.watchlist import import_csv
+
+    with http_client() as client:
+        result = import_csv(open_db(), client, file)
+    echo(f"{len(result['added'])} added, {len(result['known'])} already there,"
+         f" {len(result['needs_url'])} need a careers URL, {len(result['failed'])} failed")
+    for line in result["failed"]:
+        echo(f"  failed: {line}")
+
+
+@companies_app.command("check")
+def companies_check() -> None:
+    """Boards that failed on the last run, were never fetched, or have had no jobs for 60 days."""
+    from jobhunter.discover.watchlist import health_issues
+
+    issues = health_issues(open_db(), load_companies())
+    if not issues:
+        echo("all boards healthy")
+        return
+    for i in issues:
+        echo(f"{i.company[:30]:30} {i.ats}:{i.board[:40]:40} {i.problem[:80]}")
+    echo("fix the board in config/companies.yaml or remove the company")
 
 
 @jobs_app.command("list")

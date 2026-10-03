@@ -82,6 +82,9 @@ whole pipeline locally for free.
 ```powershell
 uv run jh discover companies                  # company boards
 uv run jh discover gmail --days 1             # or: jh discover import-mail <folder>
+uv run jh discover apis                       # Adzuna / SerpApi / Apify, within daily caps
+uv run jh companies suggest                   # new company boards found in other jobs
+uv run jh discover report                     # is discovery hitting 100 relevant jobs/week?
 uv run jh queue                               # paste JDs for portal jobs: jh jd set <id>
 uv run jh score                               # prefilter + cheap screen
 uv run jh tailor --limit 50                   # resumes (+ critic), cached per cluster
@@ -106,9 +109,14 @@ only), `--fake-llm` (offline).
 | `jh logs show --run <id> \| --job <id>` | All log lines of one run or one job. |
 | `jh skills init [--merge]` | Write your skill bank `profile/skill_catalog.yaml` from the built-in catalog. |
 | `jh skills list [--all]` | Skills the tailor may use: level, proven by which bullet, or self-attested. |
-| `jh companies add <careers-url> [--name X]` | Detect Greenhouse / Lever / Ashby and the board token; add to `config/companies.yaml`. |
+| `jh companies add <careers-url> [--name X]` | Detect the job system (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Workday, or schema.org job data in the page) and the board; add to `config/companies.yaml`. |
 | `jh companies list` | Show the watchlist. |
-| `jh discover companies [--company X]` | Pull all postings from the watchlist boards (public JSON APIs). |
+| `jh companies suggest` / `approve <id>...` / `reject <id>...` | Company boards linked from jobs found elsewhere (alert emails, job APIs): you approve, they join the watchlist. `discovery.auto_approve_min_jobs` can add them automatically. |
+| `jh companies import <file.csv>` | Many companies at once: `name,careers_url` per line (names without a URL wait for a URL). |
+| `jh companies check` | Boards that failed on the last run, were never fetched, or had no postings for 60 days. |
+| `jh discover companies [--company X]` | Pull all postings from the watchlist boards (public career endpoints). Workday / SmartRecruiters / careers pages keep only postings matching `discovery.location_keywords`, at most `max_jobs_per_company`, paced. |
+| `jh discover apis [--source adzuna\|serpapi\|apify]` | Job-search APIs with free tiers; keys in `.env`; queries = `discovery.queries` or your target titles; stops at `discovery.api_daily_caps`. |
+| `jh discover report [--days 7]` | Per channel: new jobs, share with a full JD, share passing the prefilter, overlap; checked against 100 relevant jobs/week and 80% full JD. |
 | `jh discover import-mail <file-or-folder>` | Import portal alert emails from `.eml` / `.mbox` files. |
 | `jh discover gmail [--auth] [--days 7]` | Same, straight from Gmail (read-only API; see below). |
 | `jh add <url>` | Add one job. Board URLs are fetched via the API; portal URLs are never fetched (JD needed). |

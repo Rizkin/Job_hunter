@@ -19,7 +19,7 @@ chosen models; `OPENRIG-RUNTIME.md` section 8). Each key has a $5 limit.
 
 | Step | What happens | Who |
 |---|---|---|
-| Discover | Pulls jobs from company career pages (Greenhouse, Lever, Ashby public job feeds), from portal alert emails (LinkedIn, Naukri, Indeed, Instahyre, Foundit, Wellfound), and from links you paste | App |
+| Discover | Pulls jobs from company career pages (Greenhouse, Lever, Ashby, SmartRecruiters, Workable, Recruitee, Workday, schema.org job data), job-search APIs (Adzuna, SerpApi Google Jobs, Apify actors for LinkedIn / Naukri), portal alert emails, and links you paste. The company watchlist grows from the companies found (you approve). `jh discover report` checks the target of 100 relevant jobs a week | App (scout seat runs it) |
 | Filter | Skips jobs that break your constraints: location, visa, years of experience, dealbreakers, blocked companies | App, no AI |
 | Score | The screener seat scores fit against your master profile; below 80% is archived with reasons | Screener seat; code checks the evidence |
 | Tailor | Code picks the facts; the tailor seat rewords them for the JD; the app renders your own DOCX design, plus a PDF | Tailor seat + app |

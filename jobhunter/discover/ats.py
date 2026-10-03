@@ -1,4 +1,5 @@
-"""Public job-board APIs (JSON, no login): Greenhouse, Lever, Ashby.
+"""Public job-board APIs (JSON, no login): Greenhouse, Lever, Ashby here; SmartRecruiters,
+Workable, Recruitee, Workday and schema.org JSON-LD pages in `boards.py`.
 
 Every function takes an `httpx.Client` so tests can inject a MockTransport.
 """
@@ -50,7 +51,9 @@ _PATTERNS = [
 
 
 def detect_ats(url_or_html: str) -> AtsRef | None:
-    """Find a Greenhouse / Lever / Ashby board (and job id) in a URL or page HTML."""
+    """Find a supported job board (and job id) in a URL or page HTML."""
+    from jobhunter.discover import boards
+
     for ats, pattern in _PATTERNS:
         m = pattern.search(url_or_html)
         if m:
@@ -59,7 +62,8 @@ def detect_ats(url_or_html: str) -> AtsRef | None:
             if board.lower() in ("v1", "embed", "api"):
                 continue
             return AtsRef(ats, board, job_id)
-    return None
+    found = boards.detect(url_or_html)
+    return AtsRef(*found) if found else None
 
 
 def detect_from_page(client: httpx.Client, careers_url: str) -> AtsRef | None:
@@ -72,6 +76,10 @@ def detect_from_page(client: httpx.Client, careers_url: str) -> AtsRef | None:
     ref = detect_ats(resp.text)
     if ref:
         return AtsRef(ref.ats, ref.board)
+    from jobhunter.discover import boards
+
+    if boards.job_postings_in(resp.text):
+        return AtsRef("jsonld", careers_url)
     gh = parse_qs(urlsplit(careers_url).query).get("gh_jid")
     if gh:
         log.info("careers page uses Greenhouse (gh_jid) but the board token is not visible")
@@ -179,13 +187,22 @@ def fetch_ashby(client: httpx.Client, board: str, company: str) -> list[JobPosti
 FETCHERS = {"greenhouse": fetch_greenhouse, "lever": fetch_lever, "ashby": fetch_ashby}
 
 
-def fetch_board(client: httpx.Client, ats: str, board: str, company: str) -> list[JobPosting]:
+def fetch_board(client: httpx.Client, ats: str, board: str, company: str,
+                opts=None) -> list[JobPosting]:
+    from jobhunter.discover import boards
+
+    if ats in boards.FETCHERS:
+        return boards.FETCHERS[ats](client, board, company, opts)
     return FETCHERS[ats](client, board, company)
 
 
 def fetch_single(client: httpx.Client, ref: AtsRef, company: str) -> JobPosting | None:
+    from jobhunter.discover import boards
+
     if not ref.job_id:
         return None
+    if ref.ats in boards.FETCHERS:
+        return boards.fetch_single(client, ref.ats, ref.board, ref.job_id, company)
     if ref.ats == "greenhouse":
         return fetch_greenhouse_job(client, ref.board, ref.job_id, company)
     if ref.ats == "lever":

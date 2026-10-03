@@ -22,6 +22,7 @@ from jobhunter.discover.ats import (
 from jobhunter.discover.email_alerts import iter_messages, match_portal_url, parse_message
 from jobhunter.discover.normalize import canonical_url, looks_remote
 from jobhunter.discover.store import upsert_job
+from jobhunter.discover.watchlist import append_company, record_health
 from jobhunter.logging import get_logger, log_context, stage
 from jobhunter.models import Companies, Company
 
@@ -60,7 +61,7 @@ class DiscoverStats:
 
 
 def discover_companies(conn: sqlite3.Connection, companies: Companies, client: httpx.Client,
-                       only: str | None = None) -> DiscoverStats:
+                       only: str | None = None, opts=None) -> DiscoverStats:
     stats = DiscoverStats()
     with stage("discover", conn=conn, source="companies") as st:
         for company in companies.companies:
@@ -68,17 +69,53 @@ def discover_companies(conn: sqlite3.Connection, companies: Companies, client: h
                 continue
             with log_context(company=company.name):
                 try:
-                    postings = fetch_board(client, company.ats, company.board, company.name)
-                except httpx.HTTPError as exc:
+                    postings = fetch_board(client, company.ats, company.board, company.name,
+                                           opts)
+                except (httpx.HTTPError, ValueError) as exc:
                     msg = f"{company.name} ({company.ats}:{company.board}): {exc}"
                     stats.errors.append(msg)
                     log.warning("board fetch failed: %s", msg)
+                    record_health(conn, company, None, str(exc)[:300])
                     continue
+                record_health(conn, company, len(postings), None)
                 for posting in postings:
                     stats.add(conn, posting)
                 log.info("%s: %d postings", company.name, len(postings))
         st.set("ok", **{k: v for k, v in stats.__dict__.items() if k != "job_ids"})
     return stats
+
+
+def discover_apis(conn: sqlite3.Connection, client: httpx.Client, disc, queries: list[str],
+                  sources: list[str]) -> tuple[DiscoverStats, list[str]]:
+    """Run the chosen job-search APIs within their daily caps. Returns (stats, notes)."""
+    from jobhunter.discover import apis
+
+    stats, notes = DiscoverStats(), []
+    caps = disc.api_daily_caps
+    with stage("discover", conn=conn, source="apis") as st:
+        for source in sources:
+            with log_context(source=source):
+                try:
+                    if source == "adzuna":
+                        res = apis.adzuna(conn, client, queries, disc.adzuna_where,
+                                          caps.get("adzuna", 0))
+                    elif source == "serpapi":
+                        res = apis.serpapi(conn, client, queries, disc.serpapi_location,
+                                           caps.get("serpapi", 0))
+                    elif source == "apify":
+                        res = apis.apify(conn, client, disc.apify_runs, caps.get("apify", 0))
+                    else:
+                        raise JHError(f"unknown source {source!r} (adzuna, serpapi, apify)")
+                except httpx.HTTPError as exc:
+                    stats.errors.append(f"{source}: {exc}")
+                    log.warning("%s failed: %s", source, exc)
+                    continue
+                for posting in res.postings:
+                    stats.add(conn, posting)
+                notes.append(f"{source}: {res.calls} call(s), {len(res.postings)} job(s)"
+                             + (f"; stopped: {res.stopped}" if res.stopped else ""))
+        st.set("ok", seen=stats.seen, created=stats.created, errors=len(stats.errors))
+    return stats, notes
 
 
 def import_mail(conn: sqlite3.Connection, path: Path) -> DiscoverStats:
@@ -175,21 +212,16 @@ def add_company(client: httpx.Client, careers_url: str, name: str | None,
     ref = detect_from_page(client, careers_url)
     if ref is None:
         raise JHError(
-            f"could not find a Greenhouse, Lever or Ashby board on {careers_url}. Open the page,"
-            " click any job, and pass that job's URL instead (it usually shows the board)."
+            f"could not find a supported job board on {careers_url} (Greenhouse, Lever, Ashby,"
+            " SmartRecruiters, Workable, Recruitee, Workday, or job data in the page). Open the"
+            " page, click any job, and pass that job's URL instead (it usually shows the board)."
         )
     target = path or companies_path()
-    data = {"companies": []}
-    if target.exists():
-        data = yaml.safe_load(target.read_text(encoding="utf-8")) or {"companies": []}
-        data.setdefault("companies", [])
-    for existing in data["companies"]:
+    for existing in (yaml.safe_load(target.read_text(encoding="utf-8")) or {}).get("companies", []) \
+            if target.exists() else []:
         if existing.get("ats") == ref.ats and str(existing.get("board")).lower() == ref.board.lower():
             return Company.model_validate(existing), False
     company = Company(name=name or ref.board.replace("-", " ").title(), ats=ref.ats,  # type: ignore
                       board=ref.board, careers_url=careers_url)
-    data["companies"].append(company.model_dump())
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
-    log.info("added company %s (%s:%s)", company.name, company.ats, company.board)
+    append_company(company, target)
     return company, True

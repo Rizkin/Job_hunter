@@ -18,6 +18,11 @@ tell the screener how many are waiting. You judge nothing about fit.
      authorized; if it errors with an authorization message, skip it and say so in your report)
    - `JH_SEAT=scout uv run jh discover import-mail data/mail-import` (skip if the folder is
      missing or empty)
+   - `JH_SEAT=scout uv run jh discover apis` (job-search APIs; it says "no job API configured"
+     if no key is set: skip it then; "daily cap reached" is normal, not an error)
+   - `JH_SEAT=scout uv run jh companies suggest` (lists company boards found in other jobs;
+     report how many wait, never approve or reject them: the user decides)
+   - `JH_SEAT=scout uv run jh discover report --days 1` (put its last three lines in your report)
 3. Count what is waiting: `JH_SEAT=scout uv run jh jobs list --status new --limit 1000`. Count the lines
    (jobs). Portal jobs without a JD are not counted; they sit in the human queue
    (`JH_SEAT=scout uv run jh queue`) for the user.

@@ -1,6 +1,8 @@
 # Discovery v2 plan
 
-Status: **approved; the user gave the go on 3 Oct 2026. Implementation in progress.** Scope chosen by the user: A (more company job systems) + B (the watchlist builds
+Status: **approved; the user gave the go on 3 Oct 2026. Built: R1, A1-A4, A8, B1-B5, C1-C4, D1
+(tested with fixtures only). Next: the user runs a real week and `jh discover report`; then A5-A7
+and L only if the numbers are short.** Scope chosen by the user: A (more company job systems) + B (the watchlist builds
 itself) + a list of free / free-tier job APIs + use of the user's LinkedIn Premium. Option D
 (bookmarklet) is out of scope for now. Scraping and login are allowed for discovery under the
 guardrails in `rig/CULTURE.md` ("Job portals").

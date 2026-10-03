@@ -39,7 +39,8 @@ def upsert_job(conn: sqlite3.Connection, job: JobPosting) -> tuple[int, bool]:
     else:
         job_id = int(row["id"])
         updates: dict[str, object] = {}
-        if has_jd and not (row["description"] and len(row["description"]) >= 200):
+        if has_jd and (row["needs_jd"] or not (row["description"]
+                                               and len(row["description"]) >= 200)):
             updates.update(description=job.description, needs_jd=0)
             if row["status"] == "needs_jd":
                 updates["status"] = "new"
@@ -66,7 +67,9 @@ def upsert_job(conn: sqlite3.Connection, job: JobPosting) -> tuple[int, bool]:
             (job_id, job.source, job.source_ref or url or key),
         )
     current = db.get_job(conn, job_id)
-    if current is not None and current["needs_jd"]:
+    # jobs from job-search APIs come in volume: no human-queue item per job (the report shows
+    # the share without a full JD, and a company board or another source may fill it in)
+    if current is not None and current["needs_jd"] and not job.source.startswith("api:"):
         db.add_human_item(
             conn, job_id, "needs_jd",
             f"{job.company}: {job.title}. Paste the JD: uv run jh jd set {job_id} --file jd.txt",

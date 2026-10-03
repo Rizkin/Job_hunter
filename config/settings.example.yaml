@@ -37,3 +37,26 @@ apply:
 discovery:
   companies_file: config/companies.yaml
   mail_import_dir: data/mail-import
+  # discovery targets, checked by `uv run jh discover report`
+  target_relevant_per_week: 100
+  target_full_jd_share: 0.8
+  # Workday / SmartRecruiters / careers pages read one page per job: only postings whose location
+  # contains one of these words, at most max_jobs_per_company per run, request_delay_seconds apart
+  location_keywords: [bangalore, bengaluru, india, remote]
+  max_jobs_per_company: 200
+  request_delay_seconds: 0.3
+  # company boards found in other channels' jobs: add automatically after this many jobs (0 = ask)
+  auto_approve_min_jobs: 0
+  # job-search APIs: uv run jh discover apis   (keys in .env; empty queries = target_titles)
+  queries: []
+  adzuna_where: Bangalore
+  serpapi_location: Bangalore, Karnataka, India
+  api_daily_caps: {adzuna: 50, serpapi: 8, apify: 1}   # calls/day; free tiers: 250/day, 250/month, $5/month
+  # Apify actors (no login). Example, after choosing an actor on apify.com:
+  # apify_runs:
+  #   - name: linkedin
+  #     actor: <user>~<actor-name>
+  #     input: {keywords: "analytics engineer", location: "Bangalore", maxItems: 50}
+  #     fields: {title: title, company: companyName, location: location,
+  #              description: descriptionText, url: jobUrl, apply_url: applyUrl, posted_at: postedAt}
+  apify_runs: []
