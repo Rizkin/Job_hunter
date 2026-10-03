@@ -2,7 +2,7 @@
 
 Discover jobs, score fit, tailor an honest resume per job, fill applications
 (dry run first), and track everything, inside a small API budget.
-Spec: `PROJECT.md`. Rules: `rig/CULTURE.md`. Progress and what to test: `STATUS.md`.
+Spec: `PROJECT.md`. Code map: `ARCHITECTURE.md`. Rules: `rig/CULTURE.md`. Progress and what to test: `STATUS.md`.
 
 **Who does what.** Claude Code builds and reviews the software. The product can run two ways:
 directly (`jh score`, `jh tailor`, ... call the models in `config/settings.yaml`; also the offline

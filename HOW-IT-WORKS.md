@@ -82,6 +82,7 @@ Work moves through the OpenRig queue, one `jh ... prepare` / `submit` file pair 
 | `OPENRIG-RUNTIME.md`, `IMPLEMENTATION-PLAN.md`, `EXECUTION-NOTES.md` | Runtime design, the task plan that was executed, and the decisions it left open |
 | `PILOT.md` | Runbook for the first 20-job run |
 | `STATUS.md` | Current status, what to test, known limits |
+| `ARCHITECTURE.md` | Code map: status machine, the two run modes, where each step lives |
 | `PROJECT.md` | The app spec: milestones M0-M6 with acceptance criteria |
 | `CONVENTIONS.md` | Tech stack, ownership, tests, the review checklist, and the guard tests that enforce the rules |
 | `profile/*.example.yaml` | Templates for YOUR inputs: master profile, constraints, form answers |
