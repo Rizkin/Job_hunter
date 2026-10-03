@@ -194,7 +194,87 @@ def companies_add(
 def companies_list() -> None:
     """Show the company watchlist."""
     for c in load_companies().companies:
-        echo(f"{c.name:30} {c.ats:11} {c.board}")
+        echo(f"{c.name:30} {c.ats:15} {c.board}")
+
+
+def _auto_approve() -> int:
+    from jobhunter.config import ConfigMissing, load_settings
+
+    try:
+        return load_settings().discovery.auto_approve_min_jobs
+    except ConfigMissing:
+        return 0
+
+
+@companies_app.command("suggest")
+def companies_suggest() -> None:
+    """Find company boards linked from jobs of other channels; list what waits for you."""
+    from jobhunter.discover.watchlist import harvest, pending
+
+    conn = open_db()
+    counts = harvest(conn, load_companies(), auto_approve_min_jobs=_auto_approve())
+    echo(f"scan: {counts['added']} new suggestion(s), {counts['updated']} updated,"
+         f" {counts['auto_approved']} auto-approved")
+    items = pending(conn)
+    if not items:
+        echo("nothing waiting")
+        return
+    for s in items:
+        where = f"{s.ats}:{s.board}" if s.ats else "needs a careers URL"
+        echo(f"{s.id:4} {s.name[:30]:30} {where[:45]:45} {s.jobs_seen:3} job(s)")
+    echo("approve: uv run jh companies approve <id> [<id>...]   reject: uv run jh companies"
+         " reject <id>")
+
+
+@companies_app.command("approve")
+def companies_approve(ids: list[int] = typer.Argument(..., help="Suggestion ids.")) -> None:
+    """Add suggested boards to config/companies.yaml."""
+    from jobhunter.discover.watchlist import approve
+
+    conn = open_db()
+    for sid in ids:
+        company = approve(conn, sid)
+        echo(f"added {company.name} ({company.ats}, board '{company.board}')")
+
+
+@companies_app.command("reject")
+def companies_reject(ids: list[int] = typer.Argument(..., help="Suggestion ids.")) -> None:
+    """Never suggest these boards again."""
+    from jobhunter.discover.watchlist import reject
+
+    conn = open_db()
+    for sid in ids:
+        reject(conn, sid)
+    echo(f"rejected {len(ids)} suggestion(s)")
+
+
+@companies_app.command("import")
+def companies_import(
+    file: Path = typer.Argument(..., help="CSV: name, careers_url (URL optional)."),
+) -> None:
+    """Add many companies at once from a CSV list."""
+    from jobhunter.discover.watchlist import import_csv
+
+    with http_client() as client:
+        result = import_csv(open_db(), client, file)
+    echo(f"{len(result['added'])} added, {len(result['known'])} already there,"
+         f" {len(result['needs_url'])} need a careers URL, {len(result['failed'])} failed")
+    for line in result["failed"]:
+        echo(f"  failed: {line}")
+
+
+@companies_app.command("check")
+def companies_check() -> None:
+    """Boards that failed on the last run, were never fetched, or have had no jobs for 60 days."""
+    from jobhunter.discover.watchlist import health_issues
+
+    issues = health_issues(open_db(), load_companies())
+    if not issues:
+        echo("all boards healthy")
+        return
+    for i in issues:
+        echo(f"{i.company[:30]:30} {i.ats}:{i.board[:40]:40} {i.problem[:80]}")
+    echo("fix the board in config/companies.yaml or remove the company")
 
 
 @jobs_app.command("list")

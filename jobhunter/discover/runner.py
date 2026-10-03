@@ -22,6 +22,7 @@ from jobhunter.discover.ats import (
 from jobhunter.discover.email_alerts import iter_messages, match_portal_url, parse_message
 from jobhunter.discover.normalize import canonical_url, looks_remote
 from jobhunter.discover.store import upsert_job
+from jobhunter.discover.watchlist import append_company, record_health
 from jobhunter.logging import get_logger, log_context, stage
 from jobhunter.models import Companies, Company
 
@@ -74,7 +75,9 @@ def discover_companies(conn: sqlite3.Connection, companies: Companies, client: h
                     msg = f"{company.name} ({company.ats}:{company.board}): {exc}"
                     stats.errors.append(msg)
                     log.warning("board fetch failed: %s", msg)
+                    record_health(conn, company, None, str(exc)[:300])
                     continue
+                record_health(conn, company, len(postings), None)
                 for posting in postings:
                     stats.add(conn, posting)
                 log.info("%s: %d postings", company.name, len(postings))
@@ -181,17 +184,11 @@ def add_company(client: httpx.Client, careers_url: str, name: str | None,
             " page, click any job, and pass that job's URL instead (it usually shows the board)."
         )
     target = path or companies_path()
-    data = {"companies": []}
-    if target.exists():
-        data = yaml.safe_load(target.read_text(encoding="utf-8")) or {"companies": []}
-        data.setdefault("companies", [])
-    for existing in data["companies"]:
+    for existing in (yaml.safe_load(target.read_text(encoding="utf-8")) or {}).get("companies", []) \
+            if target.exists() else []:
         if existing.get("ats") == ref.ats and str(existing.get("board")).lower() == ref.board.lower():
             return Company.model_validate(existing), False
     company = Company(name=name or ref.board.replace("-", " ").title(), ats=ref.ats,  # type: ignore
                       board=ref.board, careers_url=careers_url)
-    data["companies"].append(company.model_dump())
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(yaml.safe_dump(data, sort_keys=False, allow_unicode=True), encoding="utf-8")
-    log.info("added company %s (%s:%s)", company.name, company.ats, company.board)
+    append_company(company, target)
     return company, True

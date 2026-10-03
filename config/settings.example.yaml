@@ -45,3 +45,5 @@ discovery:
   location_keywords: [bangalore, bengaluru, india, remote]
   max_jobs_per_company: 200
   request_delay_seconds: 0.3
+  # company boards found in other channels' jobs: add automatically after this many jobs (0 = ask)
+  auto_approve_min_jobs: 0

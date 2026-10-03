@@ -355,6 +355,9 @@ class DiscoverySettings(Loose):
         default_factory=lambda: ["bangalore", "bengaluru", "india", "remote"])
     max_jobs_per_company: int = 200
     request_delay_seconds: float = 0.3
+    # `jh companies suggest`: add a suggested board automatically once it had this many jobs
+    # (0 = always ask)
+    auto_approve_min_jobs: int = 0
 
 
 class Settings(Loose):
